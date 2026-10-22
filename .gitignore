@@ -1,0 +1,22 @@
+# macOS / editors
+.DS_Store
+.AppleDouble
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Packaging (zips built for Claude.ai / Gemini uploads)
+dist/
+*.zip
+*.skill
+
+# Local-only material: never commit book excerpts, scans, or paid plans
+private/
+book-notes/
