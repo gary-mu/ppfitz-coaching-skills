@@ -33,12 +33,14 @@ Source: `spec` (project brief) · `recall` (from earlier editions; likely but un
 | P2 | Peak-mileage tiers | <55, 55–70, 70–85, 85+ mpw | spec, review | | todo |
 | P3 | Mesocycle order | endurance → LT + endurance → race prep → taper → recovery | spec | | todo |
 | P4 | 18-week mesocycle lengths | ~6 / 5 / 4 / 3 weeks | recall | | todo |
-| P5 | 12-week mesocycle lengths | compressed; taper stays 3 weeks | recall | | todo |
+| P5 | 12-week mesocycle lengths | skill default 3 / 3 / 3 / 3 weeks; taper stays 3 weeks | ours, pending book | | todo |
 | P6 | Tune-up races in race prep | 2 tune-ups, distance range ? | spec | | todo |
 | P7 | Taper length | 3 weeks | spec | | todo |
 | P8 | Taper volume reductions | ~20–25% → ~40% → ~60% of peak | recall | | todo |
 | P9 | Entry fitness before week 1 | ? (weekly volume and long run the runner should already handle) | todo | | todo |
-| P10 | Post-race recovery length | ? | todo | | todo |
+| P10 | Post-race recovery length | skill default 2–4 weeks | ours, pending book | | todo |
+| P11 | Taper keeps some intensity (short LT/VO2/MP) | qualitative | recall | | todo |
+| P12 | Tune-up race followed by a long run the next day | allowed at easy effort | review (4th-ed week example) | | todo |
 
 ## 4th-edition rules
 
@@ -58,7 +60,10 @@ Source: `spec` (project brief) · `recall` (from earlier editions; likely but un
 | V1 | Week-over-week volume ramp cap | ≤10% over the previous non-recovery week | ours | n/a | ours |
 | V2 | Lighter (recovery) week frequency | at least every 3–4 weeks | ours | n/a | ours |
 | V3 | Max run-range width | ≤2 mi / 3 km | ours | n/a | ours |
-| V4 | Day after a long run, race, or hard session | rest or recovery (MLR allowed after LT/VO2) | ours, from R5 | n/a | ours |
+| V4 | Day after a long run | rest or recovery | ours, from R5 | n/a | ours |
+| V5 | Day after LT/VO2 | easy, or an MLR at most (then an easy day) | ours, from R4/R5 | n/a | ours |
+| V6 | Day classes | hard = LT, VO2, tune-up, MP long run, race; moderate = long run, MLR; easy = everything else | ours | n/a | ours |
+| V7 | Metric priority | easy days led by HR/RPE ceiling; quality days led by pace (flat) or power (hills) | ours | n/a | ours |
 
 ## External facts used in tests
 
