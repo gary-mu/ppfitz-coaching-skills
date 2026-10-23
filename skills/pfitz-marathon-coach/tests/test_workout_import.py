@@ -58,6 +58,12 @@ class Gpx(Tmp):
         for e in long_efforts:
             self.assertAlmostEqual(e["duration_s"], 660, delta=40)
 
+    def test_renamed_gpx_is_sniffed(self):
+        seg = wf.easy(3, 540, 140)
+        for name in ("run.xml", "run.gpx.txt"):
+            path = self.write(name, wf.gpx_text(wf.utc(2027, 1, 5), seg))
+            self.assertEqual(self.load(path)[0]["source"], "gpx")
+
     def test_gzipped(self):
         seg = wf.easy(3, 540, 140)
         path = self.write("run.gpx.gz", gzip.compress(wf.gpx_text(wf.utc(2027, 1, 5), seg).encode()))

@@ -735,6 +735,18 @@ def read_bytes(data, name, units="mi"):
         return read_tcx(data.strip(), name)
     if lower.endswith(".json"):
         return read_activities_json(data, name)
+    if lower.endswith((".xml", ".txt")) or "." not in os.path.basename(lower):
+        # Chat apps sometimes only accept .xml/.txt, so a GPX/TCX may arrive renamed: sniff it.
+        head = data[:2000].lstrip()[:2000].lower()
+        if data[8:12] == b".FIT":
+            return read_fit_activities(data, name)
+        if b"<gpx" in head:
+            return read_gpx(data, name)
+        if b"<trainingcenterdatabase" in head:
+            return read_tcx(data.strip(), name)
+        if head.startswith(b"{") or head.startswith(b"["):
+            return read_activities_json(data, name)
+        lower = lower.rsplit(".", 1)[0] + ".csv"  # a pasted table saved as text
     if lower.endswith(".csv"):
         text = data.decode("utf-8-sig", "replace")
         first = text.split("\n", 1)[0].lower()
@@ -744,7 +756,7 @@ def read_bytes(data, name, units="mi"):
     raise ImportError_("don't know how to read %s" % os.path.basename(name))
 
 
-SUPPORTED = (".fit", ".gpx", ".tcx", ".csv", ".json")
+SUPPORTED = (".fit", ".gpx", ".tcx", ".csv", ".json", ".xml")
 
 
 def is_supported(name):

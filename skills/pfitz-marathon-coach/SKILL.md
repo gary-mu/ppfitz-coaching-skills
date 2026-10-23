@@ -215,6 +215,7 @@ Use this when the runner shares workouts and asks how training is going, whether
    - **Garmin, Coros, Stryd and other watches:** FIT files (in Garmin Connect, "Export Original").
    - **GPX or TCX** from any app.
    - **A typed or pasted log, or a spreadsheet:** write it as `activities.json` (format from `python3 scripts/workout_import.py --schema`), or use a CSV with date, distance and time columns.
+   - **In chat apps** (Gemini app, Claude.ai), uploads are limited to about 10 files a message. Ask for Strava's `activities.csv` plus GPX files for up to 9 key runs, not the whole export. Look for attachments in the code sandbox's working folder before asking again. If no script can read them, ask the runner to paste the numbers or read a screenshot, and review by hand.
    - **Strava's API:** this skill doesn't call it, and Strava's API terms restrict using API data in AI applications, so suggest the bulk export. If the runner has their own connector and chooses to use it, save what it returns as `activities.json` and carry on.
 2. **Get the anchors:** a recent race or goal time (needed for intensity checks), measured max HR and resting HR, CP if they have a power meter, their `plan.json` if they follow one, the period to review (default: the last 3–4 weeks), and their time zone if files lack one.
 3. **Run the review:**
