@@ -42,13 +42,37 @@ When things go wrong (missed runs, illness, travel, a newborn, a race-day change
 
 Give it your workouts and it tells you how training is going:
 
-- **Input:** a Strava bulk export (zip or folder), FIT files from your watch, GPX/TCX files, a CSV, or a pasted log.
+- **Input:** Strava's official connector (in Claude), a Strava bulk export (zip or folder), FIT files from your watch, GPX/TCX files, a CSV, or a pasted log.
 - **Workout detection:** `analyze_training.py` works out what each run was from its power or pace stream: easy, long, medium-long, threshold, VO2max or MP. On real files, it picked out 5 × 6:48 and 3 × 11:20 threshold reps from Stryd power.
 - **Checks:** easy runs that were too hard, threshold reps that drifted into 5K effort, a missing midweek medium-long run, hard days back to back, and heart-rate drift on long runs.
 - **Plan comparison:** with your `plan.json`, it compares planned and actual weeks and flags missed or cut-short key sessions.
 - **Next steps:** it suggests what to change, then updates the plan from today forward without adding missed mileage back.
 
-Everything is read on your machine, or in the assistant's sandbox; nothing is uploaded. The skill doesn't connect to Strava's API, because Strava's API terms restrict using API data in AI applications. The bulk export is your own download of your own data.
+Everything is read on your machine, or in the assistant's sandbox; nothing is uploaded. The skill itself never calls Strava. See [Connecting Strava](#connecting-strava) for the ways to get your data in.
+
+### Connecting Strava
+
+**Easiest: Strava's official connector, in Claude.** This needs a paid Strava subscription. Strava's connector launched in June 2026 and currently works only with Claude.
+
+1. **Connect it:**
+   - **Claude.ai or the Claude desktop app (including Cowork):** go to **Customize → Connectors → +**, search for **Strava**, click **Connect**, and approve access in Strava.
+   - **Claude Code:** run `claude mcp add --transport http strava-mcp https://mcp.strava.com/mcp`.
+2. **Install this skill** in the same place. See [Install](#install).
+3. **Ask:**
+
+   > Use my Strava connector to get my runs from the last 4 weeks, with laps and streams for the long runs and workouts, then review them with the pfitz-marathon-coach skill. Goal marathon 2:59:59, CP 310 W, max HR 186.
+
+The assistant fetches the runs, saves them to a working file and runs the skill's analysis on it. It understands Strava's own JSON format, so no conversion is needed. Access is read-only, and you can revoke it from Strava → Settings → My Apps.
+
+**No subscription, or not using Claude** (Gemini, ChatGPT, Codex): use the bulk export, Strava's per-activity **Export GPX**, or files straight from your watch, Stryd, Garmin or Coros. See [the Gemini app guide](#install).
+
+**Why not a custom Strava connector?** Some AI agents can build a Strava API client for you (OAuth app, scripts, a daily export to Google Drive). Strava's [API Policy](https://www.strava.com/legal/api_policy), in force since 1 June 2026, prohibits that use:
+
+- **§5.3:** no Strava API data in any AI application, including "ingestion into a context window". Strava's own MCP is the only exception.
+- **§5.16:** no third-party MCP servers or agent interfaces for Strava data.
+- **§5.5 and §6.2:** no bulk archives, and no caching beyond 7 days.
+
+So this repo doesn't ship or document one. The official connector and the bulk export give you the same data within the rules.
 
 ### Use cases
 
@@ -63,6 +87,7 @@ Everything is read on your machine, or in the assistant's sandbox; nothing is up
 | "Two weeks of work travel, hotel treadmill only." | Switches to runs measured in minutes, keeps the key sessions, and reshuffles the week without stacking hard days |
 | "Why is there a medium-long run on Wednesday?" | Explains the reasoning behind the method |
 | "Give me the 18/55 plan from *Advanced Marathoning*." | Declines to reproduce it, recommends the book, and offers an original plan at the same level |
+| "Use my Strava connector to get the last 4 weeks and review them." (Claude, with Strava's connector) | Fetches your runs with laps and streams, then runs the same review |
 | "Here's my Strava export. How's my training looking?" | Reviews the period you choose: easy days too hard, threshold reps too fast, a missing MLR, what's going well, and what to change |
 | "These are my Garmin FIT files for the last two weeks, and my plan.json. How did I do?" | Compares planned and actual weeks, flags missed or shortened key sessions, and adjusts next week without adding missed miles back |
 
@@ -70,12 +95,12 @@ Everything is read on your machine, or in the assistant's sandbox; nothing is up
 
 - Reproduce schedules from the book or from Pfitzinger Coaching's paid plans
 - Give medical advice. It tells you to stop and see a doctor for warning signs, and it doesn't cover returning to running after pregnancy.
-- Connect to the internet or to your accounts, including Strava's API
+- Connect to the internet or to your accounts itself. Strava data comes through Strava's own connector or your exports.
 - Replace a human coach who knows you
 
 ### Status
 
-`SKILL.md` is drafted. `validate_plan.py`, `paces.py` and the training review (`workout_import.py`, `analyze_training.py`) work, and there are 11 eval cases. `race_calendar.py` and some reference files are still placeholders, so for those steps the model does the work by hand.
+`SKILL.md` is drafted. `validate_plan.py`, `paces.py` and the training review (`workout_import.py`, `analyze_training.py`) work, and there are 13 eval cases. `race_calendar.py` and some reference files are still placeholders, so for those steps the model does the work by hand.
 
 ## Testing
 

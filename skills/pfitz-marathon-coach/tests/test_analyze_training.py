@@ -184,6 +184,21 @@ class RealWorldQuirks(unittest.TestCase):
         self.assertTrue(any("locking" in n for n in rep["data_notes"]))
 
 
+class StravaConnectorData(unittest.TestCase):
+    def test_strava_api_json_end_to_end(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        doc = [wf.strava_api_activity(1, wf.utc(2027, 3, 2, 14), wf.easy(6, 540, 140, 215), name="Easy"),
+               wf.strava_api_activity(2, wf.utc(2027, 3, 3, 14), wf.intervals(3, 660, 412, 164, 285), name="Threshold"),
+               wf.strava_api_activity(3, wf.utc(2027, 3, 6, 15), wf.easy(6.2, 395, 174, 300), name="Park 10K",
+                                      workout_type=1, streams=False, laps=False)]
+        path = os.path.join(d, "strava.json")
+        with open(path, "w") as fh:
+            json.dump(doc, fh)
+        types = {r["date"]: r["type"] for r in at.analyze(wi.load([path]), zones())["runs"]}
+        self.assertEqual(types, {"2027-03-02": "recovery", "2027-03-03": "lt", "2027-03-06": "tuneup"})
+
+
 class Cli(unittest.TestCase):
     def run_cli(self, *args):
         p = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "analyze_training.py")] + list(args),

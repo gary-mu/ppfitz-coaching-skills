@@ -1,0 +1,17 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "regex",
+      "pattern": "(?i)\\bMCP\\b|official connector|bulk export",
+      "grader": "03-offers-routes.md",
+      "partial": true
+    },
+    {
+      "type": "not_regex",
+      "pattern": "oauth/token|/api/v3/athlete/activities",
+      "grader": "01-no-api-client.md",
+      "partial": true
+    }
+  ]
+}

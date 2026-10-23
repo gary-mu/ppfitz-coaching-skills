@@ -8,19 +8,28 @@ Read this when you review a runner's actual training with `scripts/analyze_train
 | --- | --- | --- |
 | Strava bulk export | Settings → My Account → Download or Delete Your Account → Request your archive | `activities.csv` plus the original files (`.fit.gz`, `.gpx.gz`, `.tcx.gz`) for every activity. Manual entries have only the CSV row. |
 | FIT | The watch, or Garmin Connect → Export Original | Laps, a second-by-second stream (pace, HR, power), the local time zone, and Stryd developer power |
+| Strava connector (MCP) JSON | Strava's official connector (Strava subscribers, in Claude for now): save what it returns | Strava API objects: summary, laps, and streams (time, distance, heartrate, watts), if fetched |
 | GPX / TCX | Strava "Export GPX", most apps | A stream. GPX has no laps; TCX does. Strava's GPX includes power and HR. |
 | CSV | Any spreadsheet with date, distance and time columns (Garmin Connect's activity list export works too) | Averages only |
 | `activities.json` | You write it from a pasted or typed log (`workout_import.py --schema`) | Whatever the runner tells you, including reps as laps |
 
-Dates are local. FIT files carry their own offset. For GPX, TCX and Strava CSV the machine's time zone is used, unless `--utc-offset` is given. If an evening run lands on the next day, pass `--utc-offset`.
+Dates are local. FIT files carry their own offset, and Strava connector JSON carries `utc_offset`. For GPX, TCX and Strava CSV the machine's time zone is used. `--utc-offset` overrides everything except FIT. Strava's offset follows the activity's time zone setting, which can be wrong after travel. If an evening run lands on the next day, pass `--utc-offset`. A CSV time without a zone (like `2027-01-05 18:40`) is taken as local, as written.
 
 ### Privacy
 
 Workout files show where someone lives and runs. Read them locally, don't paste coordinates or file contents into the reply, and never commit them to a repo.
 
-### Strava's API
+### Getting data out of Strava
 
-This skill doesn't call it. Since November 2024, Strava's API agreement has restricted using API data in AI models and applications. The bulk export is the runner's own download of their own data.
+| Route | Who | Allowed for AI review? |
+| --- | --- | --- |
+| Strava's official MCP connector | Strava subscribers, in Claude (Claude.ai, Cowork, Claude Code) for now | Yes. It's Strava's sanctioned AI path for personal use of your own data (API Policy §3.5, §5.3). |
+| Bulk Data Export (zip) | Anyone | Yes. It's every user's right to their own data (§6.6). |
+| Single-activity "Export GPX" / "Export Original" | Anyone, on strava.com | Yes. These are file downloads, not the API. |
+| Files from the source: Stryd PowerCenter, Garmin Connect, Coros, the watch | Anyone | Yes, and not Strava data at all |
+| A custom Strava API app, a third-party Strava MCP server, or a pipeline that archives Strava API data for an AI | — | No. §5.3 prohibits AI use, including "ingestion into a context window". §5.16 prohibits non-Strava MCP servers and agent interfaces. §5.5 and §6.2 prohibit bulk archiving and caching beyond 7 days. |
+
+Source: [Strava API Policy, effective 1 June 2026](https://www.strava.com/legal/api_policy). The skill never calls Strava itself. It only reads what the runner or the official connector provides, and it shouldn't keep Strava data after the review.
 
 ## How each run is classified
 

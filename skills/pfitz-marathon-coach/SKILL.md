@@ -1,6 +1,6 @@
 ---
 name: pfitz-marathon-coach
-description: "Builds, explains, and adapts Pfitzinger-style marathon training plans: 12 or 18 weeks, anchored to lactate threshold and marathon pace, with midweek medium-long runs, mesocycles, and a 3-week taper. Gives targets in pace, heart rate, power (optional), or RPE, checks every plan with a bundled validator, and reviews actual training from a Strava export, FIT, GPX, TCX or a typed log. Use for marathon training plans, training paces or zones, race-date calendars, critiquing workouts against the plan, or adjusting a plan for missed runs, illness, travel, or poor sleep. Unofficial; not affiliated with Pete Pfitzinger."
+description: "Builds, explains, and adapts Pfitzinger-style marathon training plans: 12 or 18 weeks, anchored to lactate threshold and marathon pace, with midweek medium-long runs, mesocycles, and a 3-week taper. Gives targets in pace, heart rate, power (optional), or RPE, checks every plan with a bundled validator, and reviews actual training from Strava's connector or export, FIT, GPX, TCX or a typed log. Use for marathon training plans, training paces or zones, race-date calendars, critiquing workouts against the plan, or adjusting a plan for missed runs, illness, travel, or poor sleep. Unofficial; not affiliated with Pete Pfitzinger."
 license: MIT
 compatibility: "Bundled scripts need Python 3.8+ (standard library only) and no network access. Without code execution, follow the manual fallbacks in SKILL.md."
 metadata:
@@ -31,7 +31,7 @@ All scripts are in `scripts/`. They use the Python 3.8+ standard library only an
 | `paces.py` | Turn a race result or goal time into targets for every workout type, in every metric the runner has (`--race HM=1:32:00 --max-hr 186 --cp 300`) |
 | `race_calendar.py` | Count weeks backwards from race day, assign mesocycles, flag holidays and blackout dates |
 | `validate_plan.py` | Check a plan JSON against the rules below (`--schema` prints the expected format; `--json` gives machine-readable output) |
-| `workout_import.py` | Read workout files (Strava export, FIT, GPX, TCX, CSV, activities.json) into one list (`--summary` to check what was read, `--schema` for activities.json) |
+| `workout_import.py` | Read workout files (Strava export, Strava connector JSON, FIT, GPX, TCX, CSV, activities.json) into one list (`--summary` to check what was read, `--schema` for activities.json) |
 | `analyze_training.py` | Review actual training: classify runs, check them against the method and the plan, list findings and next steps |
 
 ## Workflow
@@ -216,7 +216,8 @@ Use this when the runner shares workouts and asks how training is going, whether
    - **GPX or TCX** from any app.
    - **A typed or pasted log, or a spreadsheet:** write it as `activities.json` (format from `python3 scripts/workout_import.py --schema`), or use a CSV with date, distance and time columns.
    - **In chat apps** (Gemini app, Claude.ai), uploads are limited to about 10 files a message. Ask for Strava's `activities.csv` plus GPX files for up to 9 key runs, not the whole export. Look for attachments in the code sandbox's working folder before asking again. If no script can read them, ask the runner to paste the numbers or read a screenshot, and review by hand.
-   - **Strava's API:** this skill doesn't call it, and Strava's API terms restrict using API data in AI applications, so suggest the bulk export. If the runner has their own connector and chooses to use it, save what it returns as `activities.json` and carry on.
+   - **Strava connector (MCP):** if Strava's official connector is connected (Strava subscribers, in Claude for now), use it to fetch the review period: the activity list, plus laps and streams (time, distance, heartrate, watts) for the long runs and workouts. Save what it returns, unchanged, to one JSON file in the working folder. `workout_import.py` reads Strava's API shape directly: an activity, a list of them, or `{"activity", "laps", "streams"}` bundles. If the connector returns something else, write `activities.json` (it can carry a `stream`). Fetch only what the review needs, and delete the file afterwards; Strava's API Policy limits storing Strava data.
+   - **Other Strava connectors:** don't build or use a custom Strava API client, third-party Strava MCP server, or a pipeline that stores Strava API data for an AI. Strava's API Policy (June 2026) prohibits putting Strava API data into an AI application, its context window included, except through Strava's own MCP, and caps caching at 7 days. Suggest the official connector, the bulk export, or files from the watch or Stryd/Garmin/Coros instead.
 2. **Get the anchors:** a recent race or goal time (needed for intensity checks), measured max HR and resting HR, CP if they have a power meter, their `plan.json` if they follow one, the period to review (default: the last 3–4 weeks), and their time zone if files lack one.
 3. **Run the review:**
    `python3 scripts/analyze_training.py <files or folder> --race HM=1:32:00 --max-hr 186 [--cp 300] [--plan plan.json] --since YYYY-MM-DD --until YYYY-MM-DD`

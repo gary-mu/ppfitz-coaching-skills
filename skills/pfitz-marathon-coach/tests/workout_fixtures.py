@@ -170,3 +170,47 @@ def two_week_block():
         (d(12), easy(11, 520, 147, 224)),    # Fri: MLR
         (d(14), easy(16, 525, 149, 226)),    # Sun: long run
     ]
+
+
+def strava_api_activity(aid, start, segments, name="Run", utc_offset_s=-25200, workout_type=0,
+                        streams=True, laps=True, streams_as_list=False, trainer=False):
+    """An activity shaped like Strava's API / MCP output, with optional laps and streams."""
+    secs = sum(s[0] for s in segments)
+    meters = sum(s[0] * s[1] for s in segments)
+    hr = round(sum(s[0] * s[2] for s in segments) / float(secs), 1)
+    watts = round(sum(s[0] * (s[3] or 0) for s in segments) / float(secs), 1)
+    act = {"id": aid, "name": name, "type": "Run", "sport_type": "VirtualRun" if trainer else "Run",
+           "trainer": trainer, "start_date": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "start_date_local": (start + dt.timedelta(seconds=utc_offset_s)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "utc_offset": float(utc_offset_s), "distance": round(meters, 1), "moving_time": secs,
+           "elapsed_time": secs, "average_heartrate": hr, "max_heartrate": max(s[2] for s in segments) + 4,
+           "average_watts": watts, "total_elevation_gain": 12.0, "workout_type": workout_type}
+    if laps:
+        act["laps"] = [{"lap_index": i + 1, "distance": round(sec * sp, 1), "moving_time": sec, "elapsed_time": sec,
+                        "average_heartrate": h, "max_heartrate": h + 3, "average_watts": p}
+                       for i, (sec, sp, h, p) in enumerate(segments)]
+    if streams:
+        t, d, hrs, ws, total = [], [], [], [], 0.0
+        for sec, sp, h, p in segments:
+            for _ in range(sec):
+                t.append(len(t))
+                d.append(round(total, 1))
+                hrs.append(h)
+                ws.append(p or 0)
+                total += sp
+        arrays = {"time": t, "distance": d, "heartrate": hrs, "watts": ws}
+        if streams_as_list:
+            act["streams"] = [{"type": k, "data": v, "series_type": "time"} for k, v in arrays.items()]
+        else:
+            act["streams"] = {k: {"data": v, "series_type": "time", "original_size": len(v), "resolution": "high"}
+                              for k, v in arrays.items()}
+    return act
+
+
+def strava_api_bundle(act):
+    """The per-run bundle layout some export pipelines use: summary + detail + laps + streams side by side."""
+    detail = {k: v for k, v in act.items() if k not in ("laps", "streams")}
+    summary = {k: detail[k] for k in ("id", "name", "type", "sport_type", "start_date", "distance", "moving_time",
+                                      "elapsed_time", "average_heartrate", "average_watts")}
+    return {"exported_at": "2027-01-10T00:00:00Z", "activity_id": str(act["id"]), "summary": summary,
+            "activity": detail, "laps": act.get("laps"), "zones": None, "streams": act.get("streams")}
