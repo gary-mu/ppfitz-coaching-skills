@@ -58,6 +58,28 @@ class Gpx(Tmp):
         for e in long_efforts:
             self.assertAlmostEqual(e["duration_s"], 660, delta=40)
 
+    def test_renamed_gpx_is_sniffed(self):
+        seg = wf.easy(3, 540, 140)
+        for name in ("run.xml", "run.gpx.txt"):
+            path = self.write(name, wf.gpx_text(wf.utc(2027, 1, 5), seg))
+            self.assertEqual(self.load(path)[0]["source"], "gpx")
+
+    def test_renamed_files_in_folder(self):
+        seg = wf.easy(3, 540, 140)
+        for i, name in enumerate(("uploads/run.xml", "uploads/run.gpx.txt", "uploads/run")):
+            self.write(name, wf.gpx_text(wf.utc(2027, 1, 5 + i), seg))
+        self.write("uploads/notes.txt", "felt good this week\n")
+        warnings = []
+        acts = self.load(os.path.join(self.dir, "uploads"), warnings=warnings)
+        self.assertEqual(sorted(a["date"] for a in acts), ["2027-01-05", "2027-01-06", "2027-01-07"])
+        self.assertTrue(any("notes.txt" in w for w in warnings), warnings)
+
+    def test_is_supported(self):
+        for name in ("run.gpx", "run.xml", "run.gpx.txt", "run.fit.gz", "run", "export/run"):
+            self.assertTrue(wi.is_supported(name), name)
+        for name in ("photo.jpg", "export/", "run.pdf"):
+            self.assertFalse(wi.is_supported(name), name)
+
     def test_gzipped(self):
         seg = wf.easy(3, 540, 140)
         path = self.write("run.gpx.gz", gzip.compress(wf.gpx_text(wf.utc(2027, 1, 5), seg).encode()))

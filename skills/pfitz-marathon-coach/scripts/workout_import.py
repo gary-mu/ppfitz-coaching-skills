@@ -735,6 +735,18 @@ def read_bytes(data, name, units="mi"):
         return read_tcx(data.strip(), name)
     if lower.endswith(".json"):
         return read_activities_json(data, name)
+    if lower.endswith((".xml", ".txt")) or "." not in os.path.basename(lower):
+        # Chat apps sometimes only accept .xml/.txt, so a GPX/TCX may arrive renamed: sniff it.
+        head = data[:2000].lstrip()[:2000].lower()
+        if data[8:12] == b".FIT":
+            return read_fit_activities(data, name)
+        if b"<gpx" in head:
+            return read_gpx(data, name)
+        if b"<trainingcenterdatabase" in head:
+            return read_tcx(data.strip(), name)
+        if head.startswith(b"{") or head.startswith(b"["):
+            return read_activities_json(data, name)
+        lower = lower.rsplit(".", 1)[0] + ".csv"  # a pasted table saved as text
     if lower.endswith(".csv"):
         text = data.decode("utf-8-sig", "replace")
         first = text.split("\n", 1)[0].lower()
@@ -744,13 +756,15 @@ def read_bytes(data, name, units="mi"):
     raise ImportError_("don't know how to read %s" % os.path.basename(name))
 
 
-SUPPORTED = (".fit", ".gpx", ".tcx", ".csv", ".json")
+SUPPORTED = (".fit", ".gpx", ".tcx", ".csv", ".json", ".xml", ".txt")
 
 
 def is_supported(name):
     lower = name.lower()
     lower = lower[:-3] if lower.endswith(".gz") else lower
-    return lower.endswith(SUPPORTED)
+    base = lower.split("/")[-1]  # zip names use "/"; a folder entry ends with it, so base is ""
+    # no extension: a chat app may strip it, so read_bytes sniffs the content
+    return lower.endswith(SUPPORTED) or (bool(base) and "." not in base)
 
 
 def read_path(path, units="mi", warnings=None, since=None, until=None):
@@ -772,7 +786,10 @@ def read_path(path, units="mi", warnings=None, since=None, until=None):
             dirs[:] = sorted(d for d in dirs if not d.startswith("."))
             for f in sorted(files):
                 if is_supported(f) and not f.startswith("."):
-                    acts += read_path(os.path.join(root, f), units, warnings, since, until)
+                    try:
+                        acts += read_path(os.path.join(root, f), units, warnings, since, until)
+                    except ImportError_ as exc:
+                        warnings.append("skipped %s" % exc)
         return acts
     if path.lower().endswith(".zip"):
         with zipfile.ZipFile(path) as z:

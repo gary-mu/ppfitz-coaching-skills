@@ -147,6 +147,26 @@ If the upload fails, the folder probably contains hidden files. The Gemini app o
 
 **Updating:** Gemini doesn't pull changes from GitHub. To get a new version, download the ZIP again, open the skill on the Skills page, and choose **More → Replace skill**.
 
+**On your phone:** do the upload once on a computer (web or the Mac app). Sign in to the Gemini mobile app with the same Google account, and the skill should be there: type `/` or `@` in a chat to pick it.
+
+**Getting your training reviewed in the Gemini app**
+
+The Gemini app takes about 10 files per message, so send a slice of your training, not the whole history.
+
+1. **Get your files** (on a computer: Strava's exports aren't available in the phone app):
+   - **Quickest, averages only:** request Strava's bulk export (Settings → My Account → Download or Delete Your Account → Request your archive). When the email arrives, unzip it and take just `activities.csv`. It covers every activity, but it can't see the intervals inside a run.
+   - **Best for workouts:** for up to 9 key runs (threshold, interval and long runs), open each activity on strava.com and choose **⋯ → Export GPX**. GPX files include pace, heart rate and power second by second, so the skill can find the reps. A FIT file from Garmin Connect ("Export Original") works too, if Gemini accepts the upload.
+   - **No files?** Paste your runs as text (date, distance, time, average HR or power, and any reps), or attach a screenshot of the activity.
+2. **Start a chat with the skill:** type `/` (or `@`) and pick `pfitz-marathon-coach`, then attach the files.
+3. **Ask, and give it your anchors.** The more it knows, the more it can check:
+
+   > Review my training from 21 Sep to 23 Oct against the Pfitz approach. Goal marathon 2:59:59, my CP is 310 W, max HR 186. activities.csv is my Strava export; the GPX files are my key workouts. What's going well, what should I change, and how should next week look?
+
+   With a plan you're following, attach `plan.json` too and ask: *"How did I do against my plan this week, and what should change for next week? Update the plan."*
+4. **What you get back:** what each run was (easy, long, medium-long, threshold, VO2max, MP), the 2–3 most important findings with dates and numbers, what's going well, concrete next steps, and what the data couldn't show.
+
+If a file type is rejected, rename a `.gpx` to `.xml` (the skill reads it either way) or paste the numbers. I haven't confirmed that the Gemini app runs the skill's Python scripts on uploaded files. If it doesn't, the skill falls back to reviewing by hand from the same rules and says so.
+
 **Gemini CLI**
 
 ```bash
