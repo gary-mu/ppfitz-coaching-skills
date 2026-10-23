@@ -196,6 +196,81 @@ class DuplicatesAndWindows(Tmp):
         self.assertTrue(acts[0]["race_flag"])     # Strava "Competition" tag
 
 
+class StravaApiJson(Tmp):
+    """Activities shaped like Strava's API, as a Strava connector (MCP) returns them."""
+
+    def write_json(self, name, doc):
+        return self.write(name, json.dumps(doc))
+
+    def lt_session(self, aid=1, **kw):
+        return wf.strava_api_activity(aid, wf.utc(2027, 1, 6, 14), wf.intervals(3, 660, 412, 164, 285),
+                                      name="Threshold 3x11", **kw)
+
+    def test_single_activity_with_laps_and_streams(self):
+        a = wi.load([self.write_json("one.json", self.lt_session())])[0]
+        self.assertEqual(a["source"], "strava_api")
+        self.assertEqual(a["id"], "strava-1")
+        self.assertEqual(len(a["laps"]), 7)
+        self.assertTrue(a["has_stream"])
+        self.assertEqual(len([e for e in a["efforts"] if e["duration_s"] > 300]), 3)
+        self.assertEqual(a["utc_offset_min"], -420)
+        self.assertEqual(a["date"], "2027-01-06")
+
+    def test_list_and_streams_as_list(self):
+        doc = [self.lt_session(1, streams_as_list=True),
+               wf.strava_api_activity(2, wf.utc(2027, 1, 7, 14), wf.easy(6, 540, 140, 215), streams=False)]
+        acts = wi.load([self.write_json("list.json", doc)])
+        self.assertEqual(len(acts), 2)
+        self.assertTrue(acts[0]["has_stream"])
+        self.assertFalse(acts[1]["has_stream"])
+        self.assertAlmostEqual(acts[1]["distance_m"], 6 * MI, delta=5)
+
+    def test_bundle_with_null_streams(self):
+        act = self.lt_session(3)
+        bundle = wf.strava_api_bundle(act)
+        bundle["streams"] = None
+        bundle["laps"] = None
+        a = wi.load([self.write_json("b.json", bundle)])[0]
+        self.assertEqual(a["source"], "strava_api")
+        self.assertFalse(a["has_stream"])
+        self.assertEqual(a["laps"], [])
+        self.assertEqual(a["avg_power"], round(act["average_watts"]))
+
+    def test_race_and_treadmill_flags(self):
+        race = wf.strava_api_activity(4, wf.utc(2027, 1, 9, 15), wf.easy(6.2, 400, 172, 290), workout_type=1)
+        tread = wf.strava_api_activity(5, wf.utc(2027, 1, 10, 15), wf.easy(5, 540, 140), trainer=True)
+        acts = wi.load([self.write_json("flags.json", [race, tread])])
+        self.assertTrue(acts[0]["race_flag"])
+        self.assertTrue(acts[1]["treadmill"])
+
+    def test_utc_offset_option_overrides_strava_offset(self):
+        late = wf.strava_api_activity(6, wf.utc(2027, 1, 6, 3), wf.easy(4, 540, 140), utc_offset_s=28800)  # Taiwan
+        path = self.write_json("tz.json", late)
+        self.assertEqual(wi.load([path])[0]["date"], "2027-01-06")                      # 11:00 in Taiwan
+        self.assertEqual(wi.load([path], utc_offset_min=-480)[0]["date"], "2027-01-05")  # 19:00 in California
+
+    def test_activities_json_with_stream(self):
+        seg = wf.intervals(3, 660, 412, 164, 285)
+        streams = wf.strava_api_activity(7, wf.utc(2027, 1, 6), seg)["streams"]
+        doc = {"units": "mi", "activities": [{"date": "2027-01-06", "distance": 9.0, "duration": "1:12:00",
+                                              "stream": {k: v["data"] for k, v in streams.items()}}]}
+        a = wi.load([self.write_json("a.json", doc)])[0]
+        self.assertTrue(a["has_stream"])
+        self.assertEqual(len([e for e in a["efforts"] if e["duration_s"] > 300]), 3)
+
+    def test_export_pipeline_summary_csv(self):
+        path = self.write("strava_runs_summary.csv",
+                          "activity_id,date_local,name,distance_km,moving_time_s,elapsed_time_s,avg_power_w,"
+                          "weighted_power_w,max_power_w,avg_hr,max_hr,avg_cadence_spm,elevation_gain_m,kilojoules\n"
+                          "11,2027-01-05 18:40,Easy,9.656,3300,3320,215,218,260,138,150,176,20,700\n")
+        a = self.load(path)[0]
+        self.assertEqual(a["date"], "2027-01-05")     # local time kept as written, not shifted
+        self.assertAlmostEqual(a["distance_m"], 9656)
+        self.assertEqual(a["moving_s"], 3300)
+        self.assertEqual(a["avg_power"], 215)
+        self.assertEqual(a["avg_hr"], 138)
+
+
 class GenericCsvAndJson(Tmp):
     def test_generic_csv_km(self):
         path = self.write("log.csv", "Date,Distance (km),Time,Avg HR,Notes\n2027-01-05,12.5,1:02:30,141,easy\n"

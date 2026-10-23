@@ -78,7 +78,7 @@ def local_date(start_utc, offset_min):
 
 def finish(act, utc_offset_min=None):
     """Fill derived fields; utc_offset_min overrides the file / machine time zone."""
-    if act["utc_offset_min"] is None and utc_offset_min is not None:
+    if utc_offset_min is not None and (act["utc_offset_min"] is None or act.get("_offset_from_file") == "strava"):
         act["utc_offset_min"] = utc_offset_min
     if act["date"] is None:
         start = act["start_utc"]
@@ -605,12 +605,17 @@ def strava_distance(h, row, moving_s, units_hint):
 
 
 GENERIC = {
-    "date": ["date", "day", "activity date", "start time", "start", "when"],
-    "distance": ["distance", "dist", "distance (mi)", "distance (km)", "miles", "km", "kilometers"],
-    "duration": ["moving time", "time", "duration", "elapsed time", "total time"],
-    "avg_hr": ["avg hr", "average heart rate", "avg heart rate", "hr", "heart rate", "average hr"],
-    "max_hr": ["max hr", "max heart rate", "maximum heart rate"],
-    "avg_power": ["avg power", "average power", "average watts", "power", "avg watts"],
+    "date": ["date", "day", "activity date", "start time", "start", "when", "date_local", "start_date_local",
+             "start_date"],
+    "distance": ["distance", "dist", "distance (mi)", "distance (km)", "miles", "km", "kilometers",
+                 "distance_km", "distance_mi", "distance_m", "distance (m)", "meters"],
+    "duration": ["moving time", "time", "duration", "elapsed time", "total time", "moving_time_s",
+                 "moving_time", "elapsed_time_s", "duration_s"],
+    "avg_hr": ["avg hr", "average heart rate", "avg heart rate", "hr", "heart rate", "average hr",
+               "average_heartrate", "avg_heartrate", "avg_hr"],
+    "max_hr": ["max hr", "max heart rate", "maximum heart rate", "max_heartrate", "max_hr"],
+    "avg_power": ["avg power", "average power", "average watts", "power", "avg watts", "avg_power_w",
+                  "average_watts"],
     "type": ["type", "activity type", "sport"],
     "name": ["name", "title", "activity name", "workout", "notes", "description"],
     "rpe": ["rpe", "effort", "perceived exertion"],
@@ -624,23 +629,30 @@ def read_generic_csv(text, path, units="mi"):
         return []
     h = Header(rows[0])
     header_text = " ".join(rows[0]).lower()
-    dist_units = "km" if re.search(r"\bkm\b|kilomet", header_text) else (
-        "mi" if re.search(r"\bmi\b|miles", header_text) else units)
+    dist_col = next((c for c in GENERIC["distance"] if c in h.cols), "")
+    if dist_col in ("distance_m", "distance (m)", "meters"):
+        dist_units = "m"
+    else:
+        dist_units = "km" if re.search(r"(\b|_)km\b|kilomet", header_text) else (
+            "mi" if re.search(r"(\b|_)mi\b|miles", header_text) else units)
     if h.get(rows[0], GENERIC["date"]) is None and not any(n in h.cols for n in GENERIC["date"]):
         raise ImportError_("%s: no date column (looked for %s)" % (os.path.basename(path), ", ".join(GENERIC["date"])))
     acts = []
     for row in rows[1:]:
         if not any(c.strip() for c in row):
             continue
-        start, date_only = parse_datetime(h.get(row, GENERIC["date"]))
+        raw_date = h.get(row, GENERIC["date"]) or ""
+        start, date_only = parse_datetime(raw_date)
         if start is None:
             continue
         act = new_activity("csv", path)
-        act["start_utc"] = None if date_only else start
-        act["date"] = start.date() if date_only else None
+        # A time without a zone in a log is the runner's local time: keep its date as written.
+        local = date_only or not re.search(r"(Z|[+-]\d{2}:?\d{2})$", raw_date.strip())
+        act["start_utc"] = None if local else start
+        act["date"] = start.date() if local else None
         act["sport"] = sport_from(h.get(row, GENERIC["type"]))
         d = parse_number(h.get(row, GENERIC["distance"]))
-        act["distance_m"] = d * (MILE_M if dist_units == "mi" else 1000.0) if d is not None else None
+        act["distance_m"] = d * {"mi": MILE_M, "km": 1000.0, "m": 1.0}[dist_units] if d is not None else None
         act["moving_s"] = parse_duration(h.get(row, GENERIC["duration"]))
         act["avg_hr"] = parse_number(h.get(row, GENERIC["avg_hr"]))
         act["max_hr"] = parse_number(h.get(row, GENERIC["max_hr"]))
@@ -651,6 +663,119 @@ def read_generic_csv(text, path, units="mi"):
         act["id"] = "csv-%d" % len(acts)
         acts.append(act)
     return acts
+
+
+# ---------------------------------------------------------------- Strava API JSON
+
+def _f(v):
+    try:
+        return float(v) if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def stream_arrays(streams):
+    """Strava streams, keyed by type ({"time": {"data": [...]}, ...}) or as a list
+    ([{"type": "time", "data": [...]}, ...]), or plain {"time": [...]} -> {type: list}."""
+    if not streams:
+        return None
+    if isinstance(streams, list):
+        streams = {s.get("type"): s for s in streams if isinstance(s, dict) and s.get("type")}
+    if not isinstance(streams, dict):
+        return None
+    out = {}
+    for key, value in streams.items():
+        data = value.get("data") if isinstance(value, dict) else value
+        if isinstance(data, list):
+            out[key] = data
+    return out or None
+
+
+def stream_points(arrays):
+    """Index-aligned arrays (time s, distance m, heartrate bpm, watts W) -> resample() points."""
+    t = arrays.get("time") if arrays else None
+    if not t:
+        return None
+    n = len(t)
+
+    def col(key):
+        c = arrays.get(key)
+        return c if isinstance(c, list) and len(c) == n else [None] * n
+    dist, hr, watts = col("distance"), col("heartrate"), col("watts")
+    return [(_f(t[i]), _f(dist[i]), int(hr[i]) if hr[i] else None, _f(watts[i])) for i in range(n)]
+
+
+def is_strava_activity(obj):
+    return isinstance(obj, dict) and "start_date" in obj and ("moving_time" in obj or "elapsed_time" in obj)
+
+
+def is_strava_bundle(obj):
+    return isinstance(obj, dict) and (is_strava_activity(obj.get("activity")) or is_strava_activity(obj.get("summary")))
+
+
+def looks_like_strava_api(doc):
+    items = doc.get("activities") if isinstance(doc, dict) and isinstance(doc.get("activities"), list) else doc
+    if isinstance(items, list):
+        return bool(items) and (is_strava_activity(items[0]) or is_strava_bundle(items[0]))
+    return is_strava_activity(items) or is_strava_bundle(items)
+
+
+def read_strava_api(doc, path):
+    """Activities shaped like Strava's API (what a Strava connector returns): one activity
+    object, a list of them, or bundles {"summary", "activity", "laps", "streams"}.
+    Laps and streams may sit inside each activity or next to it; null means missing."""
+    if isinstance(doc, dict) and isinstance(doc.get("activities"), list):
+        items = doc["activities"]
+    else:
+        items = doc if isinstance(doc, list) else [doc]
+    acts = []
+    for i, item in enumerate(items):
+        if is_strava_bundle(item):
+            a = dict(item.get("summary") or {})
+            a.update(item.get("activity") or {})          # the detailed object wins
+            laps, streams = item.get("laps"), item.get("streams")
+        elif is_strava_activity(item):
+            a, laps, streams = item, item.get("laps"), item.get("streams")
+        else:
+            raise ImportError_("%s: item %d isn't a Strava activity (needs start_date and moving_time)"
+                               % (os.path.basename(path or "json"), i))
+        acts.append(strava_activity(a, laps, streams, path))
+    return acts
+
+
+def strava_activity(a, laps, streams, path):
+    act = new_activity("strava_api", path)
+    if a.get("id") is not None:
+        act["id"] = "strava-%s" % a["id"]
+    act["name"] = a.get("name")
+    act["sport"] = sport_from(a.get("sport_type") or a.get("type"))
+    act["treadmill"] = bool(a.get("trainer")) or a.get("sport_type") == "VirtualRun"
+    act["start_utc"] = _parse_time(a.get("start_date"))        # UTC: the trustworthy timestamp
+    if a.get("utc_offset") is not None:
+        act["utc_offset_min"] = int(round(float(a["utc_offset"]) / 60.0))
+        act["_offset_from_file"] = "strava"
+    act["distance_m"] = _f(a.get("distance"))
+    act["moving_s"] = _f(a.get("moving_time"))
+    act["elapsed_s"] = _f(a.get("elapsed_time"))
+    for key, src in (("avg_hr", "average_heartrate"), ("max_hr", "max_heartrate"), ("avg_power", "average_watts")):
+        v = _f(a.get(src))
+        act[key] = int(round(v)) if v is not None else None
+    act["ascent_m"] = _f(a.get("total_elevation_gain"))
+    act["race_flag"] = a.get("workout_type") == 1               # Strava: 1 = race (runs)
+    rpe = _f(a.get("perceived_exertion"))
+    act["rpe"] = rpe if rpe and 1 <= rpe <= 10 else None
+    for lap in laps or []:
+        if not isinstance(lap, dict):
+            continue
+        act["laps"].append({"distance_m": _f(lap.get("distance")),
+                            "duration_s": _f(lap.get("moving_time")) or _f(lap.get("elapsed_time")),
+                            "avg_hr": _f(lap.get("average_heartrate")), "max_hr": _f(lap.get("max_heartrate")),
+                            "avg_power": _f(lap.get("average_watts")), "intensity": None})
+    pts = stream_points(stream_arrays(streams))
+    stream = resample(pts) if pts else None
+    if stream:
+        stream_summary(act, stream)
+    return act
 
 
 # ---------------------------------------------------------------- activities.json
@@ -671,14 +796,26 @@ SCHEMA = """activities.json format (write this from a pasted or typed log):
      "treadmill": false,              # optional
      "laps": [                        # optional: reps, splits or workout steps
        {"distance": 1.0, "duration": "6:41", "avg_hr": 165, "avg_power": 270}
-     ]}
+     ],
+     "stream": {                      # optional, index-aligned, ~1 sample per second
+       "time": [0, 1, 2],             #   seconds from the start
+       "distance": [0.0, 3.1, 6.3],   #   METERS, cumulative (not "units")
+       "heartrate": [120, 121, 121],  #   bpm
+       "watts": [210, 214, 213]}      #   W
+    }
   ]
 }
+
+Strava API JSON is also read as-is: an activity object, a list of them, or bundles
+{"summary": ..., "activity": ..., "laps": [...], "streams": {...}}, as returned by
+Strava's own MCP connector or API (distance in meters, times in seconds, start_date in UTC).
 """
 
 
 def read_activities_json(data, path):
     doc = json.loads(data.decode("utf-8") if isinstance(data, bytes) else data)
+    if looks_like_strava_api(doc):
+        return read_strava_api(doc, path)
     if isinstance(doc, list):
         doc = {"activities": doc}
     if not isinstance(doc, dict) or not isinstance(doc.get("activities"), list):
@@ -715,6 +852,10 @@ def read_activities_json(data, path):
                                 "duration_s": parse_duration(lap.get("duration")),
                                 "avg_hr": lap.get("avg_hr"), "max_hr": lap.get("max_hr"),
                                 "avg_power": lap.get("avg_power"), "intensity": lap.get("intensity")})
+        pts = stream_points(stream_arrays(a.get("stream") or a.get("streams")))
+        stream = resample(pts) if pts else None
+        if stream:
+            stream_summary(act, stream)
         act["id"] = a.get("id") or "json-%d" % i
         acts.append(act)
     return acts

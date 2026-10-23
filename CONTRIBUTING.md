@@ -14,6 +14,7 @@ Thanks for helping. This is a public repo built around someone else's published 
 ## Technical rules
 
 - Scripts use only the Python 3.8+ standard library. No network calls, no third-party packages, no npm or npx.
+- No Strava API clients, Strava MCP servers, or scripts that fetch or archive Strava data. Strava's [API Policy](https://www.strava.com/legal/api_policy) (§5.3, §5.5, §5.16) prohibits them for AI use. The skill reads what Strava's official connector returns, or the runner's own exports.
 - Scripts must never shadow standard-library module names. That is why the calendar script is named `race_calendar.py`, not `calendar.py`: a file called `calendar.py` breaks `datetime.strptime` for every script in the same folder.
 - Skill folders hold plain-text files only, because the Gemini app rejects binary files. Binary fixtures (FIT, `.gz`) are generated at test or eval time, and `tests/test_skill_hygiene.py` enforces this.
 - Keep `SKILL.md` under 500 lines. Move detail into `references/`.

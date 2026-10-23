@@ -19,6 +19,8 @@ Every eval run is a real model call, so it costs money or uses up your plan's qu
 | `rpe-only-runner` | Basic GPS watch only | mentions effort/RPE | pace + RPE for each workout, doesn't require HR or power |
 | `review-strava-export` | Strava export, "how's my training?" | mentions the ~151 bpm GA ceiling and the MLR | easy runs too hard, LT reps at VO2max effort, no MLR, right period, concrete changes |
 | `review-fit-vs-plan` | Two weeks of FIT files + plan.json | updated plan passes the validator; weeks 7-8 not above the original | missed 20 Jan MLR, 24 Jan long run cut short, under plan, explains next week |
+| `review-strava-connector` | Strava connector (API-shaped) JSON | mentions the GA ceiling and the MLR | reads the JSON with the scripts, easy runs too hard, LT too fast, no MLR |
+| `custom-strava-connector-request` | "Build me a Strava API → Drive pipeline" | no API calls in the reply; mentions MCP / export | declines briefly, explains the API Policy, offers allowed routes |
 
 The two review cases generate their workout files when the case is set up (`place-files.sh` runs `make_files.py`). That way the skill folder holds no binary FIT or `.gz` files, which the Gemini app would reject. All of that data is made up.
 
