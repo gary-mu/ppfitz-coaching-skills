@@ -18,6 +18,53 @@ Open-source [Agent Skills](https://agentskills.io) for marathon training in the 
 | --- | --- | --- |
 | [`pfitz-marathon-coach`](skills/pfitz-marathon-coach/) | Builds and adapts original 12- or 18-week marathon plans. Paces are anchored to lactate threshold (LT) and marathon pace (MP), and every plan is code-checked by a bundled validator. | In development |
 
+## What `pfitz-marathon-coach` does
+
+Tell your AI assistant about your race and your current running, and the skill turns it into a marathon coach that follows Pfitzinger-style principles. It writes you an original 12- or 18-week plan. It gives target paces in whatever metrics you use. It checks the plan against its own training rules, and it adjusts the plan when life gets in the way.
+
+### How it works
+
+1. **Asks about you:** race and date, recent weekly mileage, longest run, a recent race result or goal time, days available, and which metrics you have (GPS pace, heart rate, a Stryd or other power meter, or just feel). If you'd rather start right away, it fills gaps with sensible defaults and lists them.
+2. **Picks plan length and mileage level:** 18 or 12 weeks, at a peak of <55, 55–70, 70–85, or 85+ miles per week, matched to what you can realistically handle.
+3. **Sets your targets** for each workout type (recovery, general aerobic, long run, medium-long run, marathon pace, lactate threshold, VO2max). Targets come in every metric you have: pace and effort always, plus heart rate and power if you have them. Lactate threshold (LT) pace and marathon pace (MP) are the anchors for everything else.
+4. **Lays out the calendar** backwards from race day. It handles Saturday races (the whole block shifts a day) and holidays, such as an 18-week London 2027 block that starts in Christmas week.
+5. **Builds each week from rules,** never from a copied schedule:
+   - one long run and one midweek medium-long run
+   - one quality session (threshold, VO2max, or a tune-up race, depending on the phase)
+   - easy and recovery runs in between
+   - distances as ranges, threshold work in minutes
+6. **Checks the plan** with `validate_plan.py`: volume ramp, no back-to-back hard days, recovery after key sessions, no doubles below ~70 mpw, and the shape of the 3-week taper. Without code execution, it works through the same checklist by hand and tells you so.
+7. **Presents** a summary, your targets, and a day-by-day table for each week.
+
+When things go wrong (missed runs, illness, travel, a newborn, a race-day change), it adapts the plan using the same rules and re-checks the weeks it changed.
+
+### Use cases
+
+| You say | The skill |
+| --- | --- |
+| "Build me an 18-week plan for London 2027, Sunday wave. I'm at 45 mpw and want to peak around 65." | Writes an original 55–70 mpw plan starting Mon 21 Dec 2026, with Christmas week kept light |
+| "I got the Saturday wave instead." | Shifts the entire block one day earlier, so the race still ends the final week |
+| "What should my paces be? Ran a 1:32 half last month, max HR 186, no power meter." | Gives pace, heart-rate, and effort targets for every workout type |
+| "I have a Stryd. Can I train by power?" | Adds power targets for each workout type (this skill's own mapping, not the book's) |
+| "Baby arrived. I'm sleeping 4 hours a night for the next few weeks." | Cuts hard sessions first, keeps shorter long and medium-long runs at easy effort, switches targets to heart rate and effort |
+| "Missed 5 days with a cold." | Tells you when to rest and when easy running is OK, and resumes without making up the missed mileage |
+| "Two weeks of work travel, hotel treadmill only." | Switches to runs measured in minutes, keeps the key sessions, and reshuffles the week without stacking hard days |
+| "Why is there a medium-long run on Wednesday?" | Explains the reasoning behind the method |
+| "Give me the 18/55 plan from *Advanced Marathoning*." | Declines to reproduce it, recommends the book, and offers an original plan at the same level |
+
+**Planned:** *"Here's my Strava/Garmin CSV export. How am I doing?"* The skill will read workout logs (CSV, GPX/TCX, or pasted text). It will check them against the same rules, flag things like easy runs that were too fast or a missing medium-long run, compare them with your plan, and suggest next steps. All of this stays offline: live Strava sync would need a separate connector.
+
+### What it won't do
+
+- Reproduce schedules from the book or from Pfitzinger Coaching's paid plans
+- Give medical advice. It tells you to stop and see a doctor for warning signs, and it doesn't cover returning to running after pregnancy.
+- Connect to the internet or to your accounts
+- Replace a human coach who knows you
+
+### Status
+
+`SKILL.md` is drafted. The three scripts and the reference files are still placeholders, so for now the skill works from its instructions alone: the model does the calculations and checks by hand. Roadmap: `validate_plan.py`, then `paces.py` and `race_calendar.py`, then the reference files, then workout-log analysis. Numbers are being checked against the book in [docs/VERIFY.md](docs/VERIFY.md).
+
 ## Design principles
 
 - **Methodology, not copies.** The skill encodes principles: training anchored to LT, a midweek medium-long run, mesocycles, a 3-week taper, and spacing between hard days. It never reproduces the book's day-by-day tables.
