@@ -1,0 +1,231 @@
+"""Tests for scripts/workout_import.py with synthetic files."""
+
+import gzip
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(os.path.dirname(HERE), "scripts")
+sys.path.insert(0, SCRIPTS)
+sys.path.insert(0, HERE)
+
+import workout_fixtures as wf  # noqa: E402
+import workout_import as wi  # noqa: E402
+
+MI = wf.MILE_M
+
+
+class Tmp(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+
+    def write(self, name, data):
+        path = os.path.join(self.dir, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as fh:
+            fh.write(data if isinstance(data, bytes) else data.encode("utf-8"))
+        return path
+
+    def load(self, *paths, **kw):
+        kw.setdefault("utc_offset_min", 0)
+        return wi.load(list(paths), **kw)
+
+
+class Gpx(Tmp):
+    def test_strava_style_gpx(self):
+        seg = wf.easy(5, 540, 140, 210)
+        path = self.write("run.gpx", wf.gpx_text(wf.utc(2027, 1, 5, 13), seg, "Morning Run"))
+        a = self.load(path)[0]
+        self.assertEqual(a["source"], "gpx")
+        self.assertEqual(a["name"], "Morning Run")
+        self.assertAlmostEqual(a["distance_m"], 5 * MI, delta=0.01 * 5 * MI)
+        self.assertEqual(a["avg_hr"], 140)          # the hr=0 first point is ignored
+        self.assertEqual(a["avg_power"], 210)
+        self.assertEqual(a["efforts"], [])          # steady run: no efforts
+        self.assertEqual(a["date"], "2027-01-05")
+
+    def test_intervals_are_found(self):
+        seg = wf.intervals(3, 660, 412, 164, 285)
+        a = self.load(self.write("int.gpx", wf.gpx_text(wf.utc(2027, 1, 6, 13), seg)))[0]
+        long_efforts = [e for e in a["efforts"] if e["duration_s"] > 300]
+        self.assertEqual(len(long_efforts), 3)
+        for e in long_efforts:
+            self.assertAlmostEqual(e["duration_s"], 660, delta=40)
+
+    def test_gzipped(self):
+        seg = wf.easy(3, 540, 140)
+        path = self.write("run.gpx.gz", gzip.compress(wf.gpx_text(wf.utc(2027, 1, 5), seg).encode()))
+        self.assertEqual(len(self.load(path)), 1)
+
+    def test_local_date_uses_offset(self):
+        seg = wf.easy(3, 540, 140)
+        path = self.write("late.gpx", wf.gpx_text(wf.utc(2027, 1, 6, 3), seg))  # 03:00 UTC
+        self.assertEqual(wi.load([path], utc_offset_min=-480)[0]["date"], "2027-01-05")  # 19:00 PST
+
+
+class Fit(Tmp):
+    def test_fit_with_laps_and_offset(self):
+        path = self.write("run.fit", wf.fit_bytes(wf.utc(2027, 1, 6, 3), wf.intervals(5, 240, 380, 176, 315),
+                                                  utc_offset_hours=-8))
+        a = wi.load([path])[0]
+        self.assertEqual(a["date"], "2027-01-05")   # the FIT file's own offset wins
+        self.assertEqual(a["utc_offset_min"], -480)
+        self.assertEqual(len(a["laps"]), 1 + 5 + 4 + 1)  # warm-up, reps, recoveries, cool-down
+        self.assertTrue(a["has_stream"])
+
+    def test_decoupling_on_long_steady_run(self):
+        seg = wf.easy(14, 520, 145, 225)
+        data = wf.fit_writer.build_run(wf.utc(2027, 1, 10), wf.segments_to_laps(seg), hr_drift_per_hour=10)
+        a = self.load(self.write("long.fit", data))[0]
+        self.assertGreater(a["decoupling_pct"], 3)
+
+
+class Tcx(Tmp):
+    def test_tcx_laps(self):
+        seg = wf.easy(2, 540, 140) + [(600, 4.0, 165, 0)]
+        a = self.load(self.write("run.tcx", wf.tcx_text(wf.utc(2027, 1, 7, 13), seg)))[0]
+        self.assertEqual(len(a["laps"]), 2)
+        self.assertEqual(a["laps"][1]["avg_hr"], 165)
+        self.assertAlmostEqual(a["distance_m"], 2 * MI + 2400, delta=5)
+
+
+class StravaExport(Tmp):
+    def export(self):
+        return wf.strava_export(
+            [("101", wf.utc(2027, 1, 5, 14, 17), "Easy", wf.easy(6, 540, 140), "gpx"),
+             ("102", wf.utc(2027, 1, 6, 14), "LT", wf.intervals(2, 900, 412, 163, 285), "fit")],
+            rows_only=[("103", wf.utc(2027, 1, 8, 15), "Treadmill (manual)", 8.0, 2700, 138)])
+
+    def check(self, acts):
+        self.assertEqual([a["id"] for a in acts], ["strava-101", "strava-102", "strava-103"])
+        self.assertEqual(acts[0]["source"], "strava_export")
+        self.assertEqual(acts[0]["name"], "Easy")
+        self.assertTrue(acts[1]["laps"])
+        manual = acts[2]
+        self.assertEqual(manual["source"], "strava_csv")
+        self.assertAlmostEqual(manual["distance_m"], 8000, delta=1)   # second Distance column (meters)
+        self.assertEqual(manual["avg_hr"], 138)
+        self.assertEqual(manual["rpe"], 4)
+        self.assertEqual(manual["date"], "2027-01-08")
+
+    def test_folder(self):
+        wf.write_tree(os.path.join(self.dir, "export"), self.export())
+        self.check(self.load(os.path.join(self.dir, "export")))
+
+    def test_zip(self):
+        path = os.path.join(self.dir, "export.zip")
+        wf.write_zip(path, self.export())
+        self.check(self.load(path))
+
+    def test_csv_alone(self):
+        files = self.export()
+        path = self.write("activities.csv", files["activities.csv"])
+        acts = self.load(path)
+        self.assertEqual(len(acts), 3)
+        self.assertTrue(all(a["source"] == "strava_csv" for a in acts))
+
+    def test_date_format(self):
+        when, date_only = wi.parse_datetime("Jan 5, 2027, 2:17:47 PM")
+        self.assertEqual(when, wf.utc(2027, 1, 5, 14, 17).replace(second=47))
+        self.assertFalse(date_only)
+
+    def test_single_distance_column_uses_average_speed(self):
+        h = wi.Header(["Distance", "Average Speed"])
+        self.assertAlmostEqual(wi.strava_distance(h, ["10.00", "3.0"], 3333, None), 10000)
+        self.assertAlmostEqual(wi.strava_distance(h, ["6.21", "3.0"], 3333, None), 6.21 * MI)
+
+
+class DuplicatesAndWindows(Tmp):
+    def test_duplicate_uploads_keep_the_richest(self):
+        seg = wf.easy(5, 540, 140, 215)
+        start = wf.utc(2027, 1, 5, 13)
+        gpx_no_power = wf.gpx_text(start + wf.dt.timedelta(seconds=1), [(s[0], s[1], s[2], 0) for s in seg])
+        self.write("phone.gpx", gpx_no_power)
+        self.write("watch.fit", wf.fit_bytes(start, seg))
+        warnings = []
+        acts = wi.load([self.dir], utc_offset_min=0, warnings=warnings)
+        self.assertEqual(len(acts), 1)
+        self.assertEqual(acts[0]["source"], "fit")
+        self.assertTrue(any("duplicate" in w for w in warnings))
+
+    def test_separate_runs_same_day_are_kept(self):
+        self.write("am.fit", wf.fit_bytes(wf.utc(2027, 1, 5, 7), wf.easy(5, 540, 140)))
+        self.write("pm.fit", wf.fit_bytes(wf.utc(2027, 1, 5, 18), wf.easy(4, 560, 135)))
+        self.assertEqual(len(self.load(self.dir)), 2)
+
+    def test_strava_window_skips_files_outside(self):
+        files = wf.strava_export([
+            ("1", wf.utc(2026, 6, 1, 13), "Old", wf.easy(5, 540, 140), "fit"),
+            ("2", wf.utc(2027, 1, 5, 13), "New", wf.easy(5, 540, 140), "fit", True)])
+        opened = []
+
+        def opener(rel):
+            opened.append(rel)
+            return files.get(rel)
+        acts = wi.read_strava_csv(files["activities.csv"].decode(), opener, "x.csv", since="2027-01-01")
+        self.assertEqual([a["name"] for a in acts], ["New"])
+        self.assertEqual(opened, ["activities/2.fit.gz"])
+        self.assertTrue(acts[0]["race_flag"])     # Strava "Competition" tag
+
+
+class GenericCsvAndJson(Tmp):
+    def test_generic_csv_km(self):
+        path = self.write("log.csv", "Date,Distance (km),Time,Avg HR,Notes\n2027-01-05,12.5,1:02:30,141,easy\n"
+                                     "2027-01-06,8,40:00,,recovery\n")
+        acts = self.load(path)
+        self.assertEqual(len(acts), 2)
+        self.assertAlmostEqual(acts[0]["distance_m"], 12500)
+        self.assertEqual(acts[0]["moving_s"], 3750)
+        self.assertEqual(acts[0]["avg_hr"], 141)
+        self.assertIsNone(acts[1]["avg_hr"])
+
+    def test_activities_json_from_pasted_log(self):
+        doc = {"units": "mi", "activities": [
+            {"date": "2027-01-05", "distance": 8, "duration": "1:04:00", "avg_hr": 142},
+            {"date": "2027-01-06", "distance": 10, "duration": "1:15:00",
+             "laps": [{"distance": 1, "duration": "6:40", "avg_hr": 165}]}]}
+        acts = self.load(self.write("a.json", json.dumps(doc)))
+        self.assertAlmostEqual(acts[0]["distance_m"], 8 * MI)
+        self.assertEqual(acts[1]["laps"][0]["duration_s"], 400)
+
+    def test_round_trip_through_output(self):
+        seg = wf.easy(4, 540, 140)
+        src = self.write("run.gpx", wf.gpx_text(wf.utc(2027, 1, 5), seg))
+        out = os.path.join(self.dir, "activities.json")
+        code = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "workout_import.py"), src, "-o", out,
+                               "--utc-offset", "0"], stdout=subprocess.PIPE).returncode
+        self.assertEqual(code, 0)
+        again = self.load(out)
+        self.assertEqual(len(again), 1)
+        self.assertAlmostEqual(again[0]["distance_m"], 4 * MI, delta=0.01 * 4 * MI)
+
+    def test_since_until_and_runs_only(self):
+        path = self.write("log.csv", "Date,Distance,Time,Type\n2027-01-01,5,40:00,Run\n2027-01-03,20,1:00:00,Ride\n"
+                                     "2027-01-05,6,48:00,Run\n")
+        self.assertEqual(len(self.load(path, since="2027-01-02")), 2)
+        self.assertEqual(len(self.load(path, runs_only=True)), 2)
+        self.assertEqual(len(self.load(path, until="2027-01-03", runs_only=True)), 1)
+
+    def test_bad_inputs(self):
+        with self.assertRaises(wi.ImportError_):
+            self.load(self.write("x.csv", "Foo,Bar\n1,2\n"))
+        with self.assertRaises(wi.ImportError_):
+            self.load(os.path.join(self.dir, "missing.fit"))
+        with self.assertRaises(wi.ImportError_):
+            self.load(self.write("broken.fit", b"not fit data at all"))
+
+    def test_schema_cli(self):
+        out = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "workout_import.py"), "--schema"],
+                             stdout=subprocess.PIPE, universal_newlines=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertIn('"activities"', out.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

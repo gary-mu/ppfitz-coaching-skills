@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-fit-vs-plan
+expected_outcome: |
+  Compares weeks 5-6 with the plan: the 20 Jan MLR was missed, the 24 Jan long run was cut to 12 mi, and both weeks were well under planned mileage. Adjusts week 7 without adding the missed mileage back, and the updated plan passes validate_plan.py.
+context:
+  scaffold_script: place-files.sh

@@ -54,7 +54,7 @@ class CaseFolders(unittest.TestCase):
     def test_input_files_are_wired_up(self):
         for c in self.cases:
             with self.subTest(case=c.name):
-                has_files = os.path.isdir(c.files_dir)
+                has_files = os.path.isdir(c.files_dir) or os.path.exists(os.path.join(c.dir, "make_files.py"))
                 with open(os.path.join(c.dir, "case.yaml"), encoding="utf-8") as fh:
                     yaml = fh.read()
                 self.assertEqual(has_files, "scaffold_script: place-files.sh" in yaml)

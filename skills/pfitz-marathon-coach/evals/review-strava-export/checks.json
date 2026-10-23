@@ -1,0 +1,17 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "regex",
+      "pattern": "\\b1(4[89]|5[0-2])\\b",
+      "grader": "01-easy-too-hard.md",
+      "partial": true
+    },
+    {
+      "type": "regex",
+      "pattern": "medium-long|\\bMLR\\b",
+      "grader": "03-no-mlr.md",
+      "partial": true
+    }
+  ]
+}
