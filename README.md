@@ -20,7 +20,7 @@ Open-source [Agent Skills](https://agentskills.io) for marathon training in the 
 
 ## What `pfitz-marathon-coach` does
 
-Tell your AI assistant about your race and your current running, and the skill turns it into a marathon coach that follows Pfitzinger-style principles. It writes you an original 12- or 18-week plan. It gives target paces in whatever metrics you use. It checks the plan against its own training rules, and it adjusts the plan when life gets in the way.
+Tell your AI assistant about your race and your current running, and the skill turns it into a marathon coach that follows Pfitzinger-style principles. It writes you an original 12- or 18-week plan. It gives target paces in whatever metrics you use. It checks the plan against its own training rules, reviews the training you actually did (from a Strava export, watch files or a typed log), and adjusts the plan when life gets in the way.
 
 ### How it works
 
@@ -38,6 +38,18 @@ Tell your AI assistant about your race and your current running, and the skill t
 
 When things go wrong (missed runs, illness, travel, a newborn, a race-day change), it adapts the plan using the same rules and re-checks the weeks it changed.
 
+### Reviewing your training
+
+Give it your workouts and it tells you how training is going:
+
+- **Input:** a Strava bulk export (zip or folder), FIT files from your watch, GPX/TCX files, a CSV, or a pasted log.
+- **Workout detection:** `analyze_training.py` works out what each run was from its power or pace stream: easy, long, medium-long, threshold, VO2max or MP. On real files, it picked out 5 × 6:48 and 3 × 11:20 threshold reps from Stryd power.
+- **Checks:** easy runs that were too hard, threshold reps that drifted into 5K effort, a missing midweek medium-long run, hard days back to back, and heart-rate drift on long runs.
+- **Plan comparison:** with your `plan.json`, it compares planned and actual weeks and flags missed or cut-short key sessions.
+- **Next steps:** it suggests what to change, then updates the plan from today forward without adding missed mileage back.
+
+Everything is read on your machine, or in the assistant's sandbox; nothing is uploaded. The skill doesn't connect to Strava's API, because Strava's API terms restrict using API data in AI applications. The bulk export is your own download of your own data.
+
 ### Use cases
 
 | You say | The skill |
@@ -51,19 +63,19 @@ When things go wrong (missed runs, illness, travel, a newborn, a race-day change
 | "Two weeks of work travel, hotel treadmill only." | Switches to runs measured in minutes, keeps the key sessions, and reshuffles the week without stacking hard days |
 | "Why is there a medium-long run on Wednesday?" | Explains the reasoning behind the method |
 | "Give me the 18/55 plan from *Advanced Marathoning*." | Declines to reproduce it, recommends the book, and offers an original plan at the same level |
-
-**Planned:** *"Here's my Strava/Garmin CSV export. How am I doing?"* The skill will read workout logs (CSV, GPX/TCX, or pasted text). It will check them against the same rules, flag things like easy runs that were too fast or a missing medium-long run, compare them with your plan, and suggest next steps. All of this stays offline: live Strava sync would need a separate connector.
+| "Here's my Strava export. How's my training looking?" | Reviews the period you choose: easy days too hard, threshold reps too fast, a missing MLR, what's going well, and what to change |
+| "These are my Garmin FIT files for the last two weeks, and my plan.json. How did I do?" | Compares planned and actual weeks, flags missed or shortened key sessions, and adjusts next week without adding missed miles back |
 
 ### What it won't do
 
 - Reproduce schedules from the book or from Pfitzinger Coaching's paid plans
 - Give medical advice. It tells you to stop and see a doctor for warning signs, and it doesn't cover returning to running after pregnancy.
-- Connect to the internet or to your accounts
+- Connect to the internet or to your accounts, including Strava's API
 - Replace a human coach who knows you
 
 ### Status
 
-`SKILL.md` is drafted, `validate_plan.py` works, and there are 9 eval cases. `paces.py`, `race_calendar.py`, and the reference files are still placeholders, so for those steps the model does the work by hand. Roadmap: `paces.py` and `race_calendar.py`, then the reference files, then workout-log analysis.
+`SKILL.md` is drafted. `validate_plan.py`, `paces.py` and the training review (`workout_import.py`, `analyze_training.py`) work, and there are 11 eval cases. `race_calendar.py` and some reference files are still placeholders, so for those steps the model does the work by hand.
 
 ## Testing
 
@@ -160,10 +172,14 @@ skills/
       plan-selection.md
       adaptation-rules.md
       taper-race-recovery.md
+      log-analysis.md           # how training reviews work
     scripts/                    # Python stdlib only, no network
-      paces.py                  # training targets from race result / LT / MP
+      paces.py                  # training targets from a race result or goal (pace / HR / power / RPE)
       race_calendar.py          # week grid backwards from race day
       validate_plan.py          # code-checked plan rules
+      workout_import.py         # Strava export, FIT, GPX, TCX, CSV, activities.json -> one list
+      fitfile.py                # FIT decoder (stdlib)
+      analyze_training.py       # training review: classify runs, findings, plan comparison
     tests/                      # unit tests for the scripts (stdlib unittest)
     evals/<case>/               # eval cases: prompt, expected outcome, graders, code checks
 tools/

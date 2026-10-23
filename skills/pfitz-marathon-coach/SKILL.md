@@ -1,6 +1,6 @@
 ---
 name: pfitz-marathon-coach
-description: "Builds, explains, and adapts Pfitzinger-style marathon training plans: 12 or 18 weeks, anchored to lactate threshold and marathon pace, with midweek medium-long runs, mesocycles, and a 3-week taper. Gives targets in pace, heart rate, power (optional), or RPE, and checks every plan with a bundled validator. Use for marathon training plans, training paces or zones, race-date calendars, or adjusting a plan for missed runs, illness, travel, or poor sleep. Unofficial; not affiliated with Pete Pfitzinger."
+description: "Builds, explains, and adapts Pfitzinger-style marathon training plans: 12 or 18 weeks, anchored to lactate threshold and marathon pace, with midweek medium-long runs, mesocycles, and a 3-week taper. Gives targets in pace, heart rate, power (optional), or RPE, checks every plan with a bundled validator, and reviews actual training from a Strava export, FIT, GPX, TCX or a typed log. Use for marathon training plans, training paces or zones, race-date calendars, critiquing workouts against the plan, or adjusting a plan for missed runs, illness, travel, or poor sleep. Unofficial; not affiliated with Pete Pfitzinger."
 license: MIT
 compatibility: "Bundled scripts need Python 3.8+ (standard library only) and no network access. Without code execution, follow the manual fallbacks in SKILL.md."
 metadata:
@@ -28,9 +28,11 @@ All scripts are in `scripts/`. They use the Python 3.8+ standard library only an
 
 | Script | Use it to |
 | --- | --- |
-| `paces.py` | Turn a race result, LT test, or goal time into targets for every workout type, in every metric the runner has |
+| `paces.py` | Turn a race result or goal time into targets for every workout type, in every metric the runner has (`--race HM=1:32:00 --max-hr 186 --cp 300`) |
 | `race_calendar.py` | Count weeks backwards from race day, assign mesocycles, flag holidays and blackout dates |
 | `validate_plan.py` | Check a plan JSON against the rules below (`--schema` prints the expected format; `--json` gives machine-readable output) |
+| `workout_import.py` | Read workout files (Strava export, FIT, GPX, TCX, CSV, activities.json) into one list (`--summary` to check what was read, `--schema` for activities.json) |
+| `analyze_training.py` | Review actual training: classify runs, check them against the method and the plan, list findings and next steps |
 
 ## Workflow
 
@@ -204,6 +206,29 @@ Full rules are in [references/adaptation-rules.md](references/adaptation-rules.m
 - **Travel:** prescribe runs by time at the target zone. Treadmills are fine. Keep the week's key session, and reshuffle within the spacing rules.
 - **Race date or wave change:** rerun `race_calendar.py` and shift the whole block.
 
+## Reviewing a runner's training
+
+Use this when the runner shares workouts and asks how training is going, whether they're following the method, or what to change. Details are in [references/log-analysis.md](references/log-analysis.md).
+
+1. **Get the data.** It stays on the runner's machine or in this sandbox; never upload it anywhere.
+   - **Strava:** the bulk export (Settings → My Account → Download or Delete Your Account → Request your archive), as the zip, the unzipped folder, or `activities.csv`. For single runs, Strava's "Export GPX" or "Export Original".
+   - **Garmin, Coros, Stryd and other watches:** FIT files (in Garmin Connect, "Export Original").
+   - **GPX or TCX** from any app.
+   - **A typed or pasted log, or a spreadsheet:** write it as `activities.json` (format from `python3 scripts/workout_import.py --schema`), or use a CSV with date, distance and time columns.
+   - **Strava's API:** this skill doesn't call it, and Strava's API terms restrict using API data in AI applications, so suggest the bulk export. If the runner has their own connector and chooses to use it, save what it returns as `activities.json` and carry on.
+2. **Get the anchors:** a recent race or goal time (needed for intensity checks), measured max HR and resting HR, CP if they have a power meter, their `plan.json` if they follow one, the period to review (default: the last 3–4 weeks), and their time zone if files lack one.
+3. **Run the review:**
+   `python3 scripts/analyze_training.py <files or folder> --race HM=1:32:00 --max-hr 186 [--cp 300] [--plan plan.json] --since YYYY-MM-DD --until YYYY-MM-DD`
+   Add `--json` for the numbers, and `--utc-offset -8` (hours) if dates look a day off.
+4. **Write the critique** from the report's findings. Add context, but don't claim problems it didn't find.
+   - Lead with the 2–3 findings that matter most, each with evidence (dates and numbers) and why it matters in this method.
+   - Then say what went well.
+   - Then give concrete next steps: an HR cap for easy days, an LT target, where the MLR goes.
+   - Say what the data couldn't show: missing HR, runs with averages only, GPS on short reps, treadmills.
+   - Write like a coach: direct and specific, not scolding.
+5. **Adapt the plan** if they have one. Change today onward only; never rewrite past weeks or add missed mileage back. Use the adaptation rules above, then re-validate `plan.json`. If volume has been well under plan for 3+ weeks, discuss dropping a tier or re-planning.
+6. **Without code execution:** ask for (or read) each run's date, distance, time, average HR or power and any reps; classify each run with the intensity table; apply the same checks by hand; and say the review was done by hand.
+
 ## References
 
 Read these only when the step calls for them:
@@ -214,6 +239,7 @@ Read these only when the step calls for them:
 - [references/plan-selection.md](references/plan-selection.md): plan length, tier, entry fitness, mesocycle lengths.
 - [references/adaptation-rules.md](references/adaptation-rules.md): missed runs, illness, sleep, travel, injury.
 - [references/taper-race-recovery.md](references/taper-race-recovery.md): taper, race week, race day, recovery.
+- [references/log-analysis.md](references/log-analysis.md): how runs are classified, what each finding means, and data limits.
 
 ## Safety
 

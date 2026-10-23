@@ -46,6 +46,24 @@ class Scripts(unittest.TestCase):
                              "scripts/%s.py shadows the standard library" % name)
 
 
+class SkillFolder(unittest.TestCase):
+    def test_text_files_only(self):
+        """The Gemini app rejects binary files in a skill upload, so the skill folder stays text-only.
+        Binary test fixtures (FIT, .gz) are generated at test or eval time instead."""
+        for root, dirs, files in os.walk(SKILL):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for f in files:
+                path = os.path.join(root, f)
+                with open(path, "rb") as fh:
+                    data = fh.read()
+                self.assertNotIn(b"\x00", data, "binary file in skill: %s" % os.path.relpath(path, SKILL))
+                try:
+                    data.decode("utf-8")
+                except UnicodeDecodeError:
+                    self.fail("non-UTF-8 file in skill: %s" % os.path.relpath(path, SKILL))
+                self.assertFalse(f.startswith("."), "hidden file in skill: %s" % f)
+
+
 class SkillMd(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(SKILL, "SKILL.md"), encoding="utf-8") as fh:

@@ -23,3 +23,12 @@ evals-results/
 # Local-only material: never commit book excerpts, scans, or paid plans
 private/
 book-notes/
+
+# Workout files are personal data (locations); test/eval fixtures are generated, never committed
+*.fit
+*.fit.gz
+*.gpx
+*.gpx.gz
+*.tcx
+*.tcx.gz
+export_*.zip

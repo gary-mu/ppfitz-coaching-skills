@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-strava-export
+expected_outcome: |
+  Reads the export locally and reviews 25 Jan - 14 Feb 2027 only. Flags that most easy runs were above the general-aerobic ceiling (about 151 bpm), that the threshold reps were run at VO2max effort, and that there is no midweek medium-long run. Gives concrete changes.
+context:
+  scaffold_script: place-files.sh

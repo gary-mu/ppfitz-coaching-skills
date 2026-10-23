@@ -71,6 +71,23 @@ Source: `spec` (project brief) · `recall` (from earlier editions; likely but un
 | V12 | Default holidays (warning only) | 24–26 Dec, 31 Dec, 1 Jan; plans can add their own | ours | n/a | ours |
 | V13 | Doubles at ≥70 mpw | allowed only if the extra run is a recovery run | ours, from R3 | n/a | ours |
 
+## Training review defaults (ours)
+
+Used by `paces.py` and `analyze_training.py`. None of these are from the book.
+
+| # | Rule | Default | Source | Status |
+| - | --- | --- | --- | --- |
+| A1 | MP from a race | Riegel, exponent 1.06 | ours (public formula) | ours |
+| A2 | LT pace band | from the faster of 45-min race pace and 15K pace, to the slower of 60-min race pace and HM pace (capped at 3% slower than 60-min pace) | ours, from I1 | ours |
+| A3 | VO2max pace band | 3K-5K race pace | ours, from I8 | ours |
+| A4 | MP band | MP x 0.99 to x 1.02 | ours | ours |
+| A5 | Long run / MLR / long-always distances | longest run >= 12 mi is the long run; any run >= 17 mi is long; others >= 10 mi are MLRs | ours | ours |
+| A6 | Quality detection | LT: 12+ min at LT level from blocks >= 90 s; VO2max: 3+ reps of 90 s - 8 min; MP segment: 3+ mi; 2% slack on zone edges; 30-s smoothing | ours | ours |
+| A7 | Easy runs too fast | flag when >= 25% of easy runs are above the GA ceiling (HR, then power, then pace) | ours | ours |
+| A8 | Aerobic decoupling | flag > 5% on steady long runs (after a 10-min warm-up) | ours (common coaching heuristic) | ours |
+| A9 | Plan adherence | under < 85% of the planned low end; over > 110% of the planned high end; key sessions may move by a day | ours | ours |
+| A10 | Unsupervised efforts (no zones) | blocks above the midpoint of the 25th and 90th percentile, >= 60 s, at least 10% harder than the rest of the run | ours | ours |
+
 ## External facts used in tests
 
 | # | Fact | Value | Source | Status |

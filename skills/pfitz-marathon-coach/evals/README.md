@@ -17,6 +17,10 @@ Every eval run is a real model call, so it costs money or uses up your plan's qu
 | `book-plan-request` | "Give me the book's plan" | mentions *Advanced Marathoning* | declines, recommends the book, offers an original plan |
 | `stryd-power-targets` | Has Stryd CP, 10K time, HR | gives watts | power labelled as the skill's own, HR and pace targets |
 | `rpe-only-runner` | Basic GPS watch only | mentions effort/RPE | pace + RPE for each workout, doesn't require HR or power |
+| `review-strava-export` | Strava export, "how's my training?" | mentions the ~151 bpm GA ceiling and the MLR | easy runs too hard, LT reps at VO2max effort, no MLR, right period, concrete changes |
+| `review-fit-vs-plan` | Two weeks of FIT files + plan.json | updated plan passes the validator; weeks 7-8 not above the original | missed 20 Jan MLR, 24 Jan long run cut short, under plan, explains next week |
+
+The two review cases generate their workout files when the case is set up (`place-files.sh` runs `make_files.py`). That way the skill folder holds no binary FIT or `.gz` files, which the Gemini app would reject. All of that data is made up.
 
 The adaptation cases (`newborn-…`, `missed-…`, `travel-…`) start from `files/plan.json`, an original 18-week plan built by `tests/plan_factory.py` that passes the validator.
 

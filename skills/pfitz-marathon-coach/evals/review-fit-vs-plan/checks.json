@@ -1,0 +1,17 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "plan_validates",
+      "grader": "01-plan-valid.md"
+    },
+    {
+      "type": "volume_not_above_input",
+      "weeks": [
+        7,
+        8
+      ],
+      "grader": "05-no-makeup.md"
+    }
+  ]
+}

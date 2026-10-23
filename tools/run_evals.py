@@ -127,7 +127,13 @@ def copy_skill(dest):
 def prepare_workspace(run_dir, case, with_skill):
     ws = os.path.join(run_dir, "workspace")
     os.makedirs(ws)
-    if os.path.isdir(case.files_dir):
+    scaffold = os.path.join(case.dir, "place-files.sh")
+    if os.path.exists(scaffold):  # same as claude plugin eval: run the case's scaffold script in the workspace
+        proc = subprocess.run(["bash", scaffold], cwd=ws, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              universal_newlines=True, timeout=300)
+        if proc.returncode != 0:
+            raise RuntimeError("place-files.sh failed for %s: %s" % (case.name, proc.stdout[-500:]))
+    elif os.path.isdir(case.files_dir):
         for name in os.listdir(case.files_dir):
             src = os.path.join(case.files_dir, name)
             dst = os.path.join(ws, name)
