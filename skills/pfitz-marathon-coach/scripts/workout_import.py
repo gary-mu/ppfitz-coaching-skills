@@ -756,13 +756,15 @@ def read_bytes(data, name, units="mi"):
     raise ImportError_("don't know how to read %s" % os.path.basename(name))
 
 
-SUPPORTED = (".fit", ".gpx", ".tcx", ".csv", ".json", ".xml")
+SUPPORTED = (".fit", ".gpx", ".tcx", ".csv", ".json", ".xml", ".txt")
 
 
 def is_supported(name):
     lower = name.lower()
     lower = lower[:-3] if lower.endswith(".gz") else lower
-    return lower.endswith(SUPPORTED)
+    base = lower.split("/")[-1]  # zip names use "/"; a folder entry ends with it, so base is ""
+    # no extension: a chat app may strip it, so read_bytes sniffs the content
+    return lower.endswith(SUPPORTED) or (bool(base) and "." not in base)
 
 
 def read_path(path, units="mi", warnings=None, since=None, until=None):
@@ -784,7 +786,10 @@ def read_path(path, units="mi", warnings=None, since=None, until=None):
             dirs[:] = sorted(d for d in dirs if not d.startswith("."))
             for f in sorted(files):
                 if is_supported(f) and not f.startswith("."):
-                    acts += read_path(os.path.join(root, f), units, warnings, since, until)
+                    try:
+                        acts += read_path(os.path.join(root, f), units, warnings, since, until)
+                    except ImportError_ as exc:
+                        warnings.append("skipped %s" % exc)
         return acts
     if path.lower().endswith(".zip"):
         with zipfile.ZipFile(path) as z:
