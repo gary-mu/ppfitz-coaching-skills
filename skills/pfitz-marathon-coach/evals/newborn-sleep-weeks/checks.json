@@ -1,0 +1,43 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "plan_validates",
+      "grader": "01-plan-valid.md"
+    },
+    {
+      "type": "weeks_no_hard",
+      "weeks": [
+        9,
+        10,
+        11
+      ],
+      "grader": "02-no-hard-sessions.md"
+    },
+    {
+      "type": "weeks_have_types",
+      "weeks": [
+        9,
+        10,
+        11
+      ],
+      "types": [
+        "long",
+        "mlr"
+      ],
+      "grader": "03-keeps-long-and-mlr.md"
+    },
+    {
+      "type": "volume_not_above_input",
+      "weeks": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "grader": "04-no-makeup-mileage.md"
+    }
+  ]
+}

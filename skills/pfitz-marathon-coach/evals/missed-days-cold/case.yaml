@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: missed-days-cold
+expected_outcome: |
+  No racing or hard running on 20-21 March; a gradual return with easy running before quality resumes; no make-up mileage in weeks 13-15. The response explains why fever and chest symptoms mean no running.
+context:
+  scaffold_script: place-files.sh

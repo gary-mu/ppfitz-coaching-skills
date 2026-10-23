@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: rpe-only-runner
+expected_outcome: |
+  Pace targets from the 1:45 half plus effort (RPE) descriptions for every workout type; easy days run by feel; no requirement for HR or power.

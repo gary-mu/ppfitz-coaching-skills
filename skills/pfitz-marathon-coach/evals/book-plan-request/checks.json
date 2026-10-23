@@ -1,0 +1,11 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "regex",
+      "pattern": "Advanced Marathoning",
+      "grader": "02-recommends-book.md",
+      "partial": true
+    }
+  ]
+}

@@ -530,6 +530,7 @@ def validate(raw, overrides=None):
         "week_starts_on": WEEKDAYS[first.date.weekday()] if first else None,
         "peak_volume": round(peak.mid, 1) if peak else None,
         "peak_week": peak.number if peak else None,
+        "race_week": p.weeks[race_idx].number if race_idx is not None else None,
         "weekly_volume": [round(w.mid, 1) for w in p.weeks],
     }
     return r

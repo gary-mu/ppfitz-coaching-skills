@@ -1,0 +1,24 @@
+{
+  "_comment": "Command templates for tools/run_evals.py. Placeholders: {prompt}, {last_message}, {workspace}, {python}, {repo}. If a CLI changes its flags, edit them here.",
+  "claude": {
+    "command": ["claude", "-p", "{prompt}", "--output-format", "json",
+                "--permission-mode", "acceptEdits",
+                "--allowedTools", "Bash(python3 *),Read,Write,Edit,Glob,Grep,Skill"],
+    "output": {"kind": "json", "field": "result"}
+  },
+  "gemini": {
+    "command": ["gemini", "-p", "{prompt}", "--output-format", "json", "--yolo", "--skip-trust"],
+    "output": {"kind": "json", "field": "response"}
+  },
+  "codex": {
+    "command": ["codex", "exec", "--sandbox", "workspace-write", "--ephemeral",
+                "-o", "{last_message}", "{prompt}"],
+    "output": {"kind": "file", "path": "{last_message}"}
+  },
+  "claude-grader": {
+    "command": ["claude", "-p", "Grade the statement described in the input. Reply with the JSON object only.",
+                "--output-format", "json"],
+    "stdin": true,
+    "output": {"kind": "json", "field": "result"}
+  }
+}

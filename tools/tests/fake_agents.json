@@ -1,0 +1,11 @@
+{
+  "fake": {
+    "command": ["{python}", "{repo}/tools/tests/fake_agent.py", "{prompt}"],
+    "output": {"kind": "json", "field": "result"}
+  },
+  "fake-grader": {
+    "command": ["{python}", "{repo}/tools/tests/fake_grader.py"],
+    "stdin": true,
+    "output": {"kind": "json", "field": "result"}
+  }
+}

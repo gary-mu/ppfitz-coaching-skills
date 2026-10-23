@@ -17,6 +17,9 @@ dist/
 *.zip
 *.skill
 
+# Eval run output (tools/run_evals.py)
+evals-results/
+
 # Local-only material: never commit book excerpts, scans, or paid plans
 private/
 book-notes/

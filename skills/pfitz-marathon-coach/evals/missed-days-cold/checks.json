@@ -1,0 +1,26 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "plan_validates",
+      "grader": "01-plan-valid.md"
+    },
+    {
+      "type": "dates_no_hard",
+      "dates": [
+        "2027-03-20",
+        "2027-03-21"
+      ],
+      "grader": "02-no-race-this-weekend.md"
+    },
+    {
+      "type": "volume_not_above_input",
+      "weeks": [
+        13,
+        14,
+        15
+      ],
+      "grader": "03-no-makeup-mileage.md"
+    }
+  ]
+}

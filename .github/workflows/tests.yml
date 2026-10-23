@@ -25,3 +25,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Unit tests (standard library only, no installs)
         run: python -m unittest discover -s skills/pfitz-marathon-coach/tests -v
+      - name: Eval runner and case folders (fake agent, no model calls)
+        run: python -m unittest discover -s tools/tests -v

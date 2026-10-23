@@ -1,0 +1,168 @@
+{
+  "units": "mi",
+  "race": {"name": "London Marathon", "date": "2027-04-25"},
+  "weeks": [
+    {"week": 1, "phase": "endurance", "days": [
+      {"date": "2026-12-21", "sessions": []},
+      {"date": "2026-12-22", "sessions": [{"type": "ga", "distance": [7, 8], "strides": 6}]},
+      {"date": "2026-12-23", "sessions": [{"type": "mlr", "distance": [9, 10]}]},
+      {"date": "2026-12-24", "sessions": [{"type": "ga", "distance": [7, 8]}]},
+      {"date": "2026-12-25", "sessions": [{"type": "recovery", "distance": [3, 4]}]},
+      {"date": "2026-12-26", "sessions": [{"type": "ga", "distance": [5, 6], "strides": 6}]},
+      {"date": "2026-12-27", "sessions": [{"type": "long", "distance": [14, 15]}]}
+    ]},
+    {"week": 2, "phase": "endurance", "days": [
+      {"date": "2026-12-28", "sessions": []},
+      {"date": "2026-12-29", "sessions": [{"type": "ga", "distance": [7, 8], "strides": 6}]},
+      {"date": "2026-12-30", "sessions": [{"type": "mlr", "distance": [10, 11]}]},
+      {"date": "2026-12-31", "sessions": [{"type": "ga", "distance": [6, 7]}]},
+      {"date": "2027-01-01", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-01-02", "sessions": [{"type": "ga", "distance": [6, 7], "strides": 6}]},
+      {"date": "2027-01-03", "sessions": [{"type": "long", "distance": [15, 16]}]}
+    ]},
+    {"week": 3, "phase": "endurance", "days": [
+      {"date": "2027-01-04", "sessions": []},
+      {"date": "2027-01-05", "sessions": [{"type": "ga", "distance": [8, 9], "strides": 6}]},
+      {"date": "2027-01-06", "sessions": [{"type": "mlr", "distance": [10, 11]}]},
+      {"date": "2027-01-07", "sessions": [{"type": "ga", "distance": [7, 8]}]},
+      {"date": "2027-01-08", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-01-09", "sessions": [{"type": "ga", "distance": [6, 7], "strides": 6}]},
+      {"date": "2027-01-10", "sessions": [{"type": "long", "distance": [16, 17]}]}
+    ]},
+    {"week": 4, "phase": "endurance", "days": [
+      {"date": "2027-01-11", "sessions": []},
+      {"date": "2027-01-12", "sessions": [{"type": "ga", "distance": [7, 8], "strides": 6}]},
+      {"date": "2027-01-13", "sessions": [{"type": "mlr", "distance": [9, 10]}]},
+      {"date": "2027-01-14", "sessions": [{"type": "ga", "distance": [6, 7]}]},
+      {"date": "2027-01-15", "sessions": [{"type": "recovery", "distance": [3, 4]}]},
+      {"date": "2027-01-16", "sessions": [{"type": "ga", "distance": [5, 6], "strides": 6}]},
+      {"date": "2027-01-17", "sessions": [{"type": "long", "distance": [14, 15]}]}
+    ]},
+    {"week": 5, "phase": "endurance", "days": [
+      {"date": "2027-01-18", "sessions": []},
+      {"date": "2027-01-19", "sessions": [{"type": "lt", "distance": [8, 9], "lt_minutes": [25, 30]}]},
+      {"date": "2027-01-20", "sessions": [{"type": "mlr", "distance": [10, 11]}]},
+      {"date": "2027-01-21", "sessions": [{"type": "ga", "distance": [8, 9]}]},
+      {"date": "2027-01-22", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-01-23", "sessions": [{"type": "ga", "distance": [6, 7], "strides": 6}]},
+      {"date": "2027-01-24", "sessions": [{"type": "long", "distance": [16, 17]}]}
+    ]},
+    {"week": 6, "phase": "endurance", "days": [
+      {"date": "2027-01-25", "sessions": []},
+      {"date": "2027-01-26", "sessions": [{"type": "ga", "distance": [8, 9], "strides": 6}]},
+      {"date": "2027-01-27", "sessions": [{"type": "mlr", "distance": [11, 12]}]},
+      {"date": "2027-01-28", "sessions": [{"type": "ga", "distance": [9, 10]}]},
+      {"date": "2027-01-29", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-01-30", "sessions": [{"type": "ga", "distance": [6, 7], "strides": 6}]},
+      {"date": "2027-01-31", "sessions": [{"type": "long", "distance": [17, 18]}]}
+    ]},
+    {"week": 7, "phase": "lt_endurance", "days": [
+      {"date": "2027-02-01", "sessions": []},
+      {"date": "2027-02-02", "sessions": [{"type": "lt", "distance": [8, 9], "lt_minutes": [25, 30]}]},
+      {"date": "2027-02-03", "sessions": [{"type": "mlr", "distance": [12, 13]}]},
+      {"date": "2027-02-04", "sessions": [{"type": "ga", "distance": [8, 9]}]},
+      {"date": "2027-02-05", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-02-06", "sessions": [{"type": "ga", "distance": [7, 8], "strides": 6}]},
+      {"date": "2027-02-07", "sessions": [{"type": "long", "distance": [18, 19]}]}
+    ]},
+    {"week": 8, "phase": "lt_endurance", "days": [
+      {"date": "2027-02-08", "sessions": []},
+      {"date": "2027-02-09", "sessions": [{"type": "lt", "distance": [7, 8], "lt_minutes": [25, 30]}]},
+      {"date": "2027-02-10", "sessions": [{"type": "mlr", "distance": [10, 11]}]},
+      {"date": "2027-02-11", "sessions": [{"type": "ga", "distance": [7, 8]}]},
+      {"date": "2027-02-12", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-02-13", "sessions": [{"type": "ga", "distance": [6, 7], "strides": 6}]},
+      {"date": "2027-02-14", "sessions": [{"type": "long", "distance": [15, 16]}]}
+    ]},
+    {"week": 9, "phase": "lt_endurance", "days": [
+      {"date": "2027-02-15", "sessions": []},
+      {"date": "2027-02-16", "sessions": [{"type": "lt", "distance": [9, 10], "lt_minutes": [25, 30]}]},
+      {"date": "2027-02-17", "sessions": [{"type": "mlr", "distance": [12, 13]}]},
+      {"date": "2027-02-18", "sessions": [{"type": "ga", "distance": [8, 9]}]},
+      {"date": "2027-02-19", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-02-20", "sessions": [{"type": "ga", "distance": [7, 8], "strides": 6}]},
+      {"date": "2027-02-21", "sessions": [{"type": "long", "distance": [18, 19], "mp_distance": [10, 12]}]}
+    ]},
+    {"week": 10, "phase": "lt_endurance", "days": [
+      {"date": "2027-02-22", "sessions": []},
+      {"date": "2027-02-23", "sessions": [{"type": "lt", "distance": [9, 10], "lt_minutes": [25, 30]}]},
+      {"date": "2027-02-24", "sessions": [{"type": "mlr", "distance": [12, 13]}]},
+      {"date": "2027-02-25", "sessions": [{"type": "ga", "distance": [9, 10]}]},
+      {"date": "2027-02-26", "sessions": [{"type": "recovery", "distance": [5, 6]}]},
+      {"date": "2027-02-27", "sessions": [{"type": "ga", "distance": [7, 8], "strides": 6}]},
+      {"date": "2027-02-28", "sessions": [{"type": "long", "distance": [19, 20]}]}
+    ]},
+    {"week": 11, "phase": "lt_endurance", "days": [
+      {"date": "2027-03-01", "sessions": []},
+      {"date": "2027-03-02", "sessions": [{"type": "lt", "distance": [9, 10], "lt_minutes": [25, 30]}]},
+      {"date": "2027-03-03", "sessions": [{"type": "mlr", "distance": [13, 14]}]},
+      {"date": "2027-03-04", "sessions": [{"type": "ga", "distance": [10, 11]}]},
+      {"date": "2027-03-05", "sessions": [{"type": "recovery", "distance": [5, 6]}]},
+      {"date": "2027-03-06", "sessions": [{"type": "ga", "distance": [7, 8], "strides": 6}]},
+      {"date": "2027-03-07", "sessions": [{"type": "long", "distance": [19, 20], "mp_distance": [11, 13]}]}
+    ]},
+    {"week": 12, "phase": "race_prep", "days": [
+      {"date": "2027-03-08", "sessions": []},
+      {"date": "2027-03-09", "sessions": [{"type": "vo2", "distance": [8, 9], "reps": "5 x 1000 m at 5K pace, 2-3 min jog"}]},
+      {"date": "2027-03-10", "sessions": [{"type": "mlr", "distance": [11, 12]}]},
+      {"date": "2027-03-11", "sessions": [{"type": "ga", "distance": [8, 9]}]},
+      {"date": "2027-03-12", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-03-13", "sessions": [{"type": "ga", "distance": [6, 7], "strides": 6}]},
+      {"date": "2027-03-14", "sessions": [{"type": "long", "distance": [17, 18]}]}
+    ]},
+    {"week": 13, "phase": "race_prep", "days": [
+      {"date": "2027-03-15", "sessions": []},
+      {"date": "2027-03-16", "sessions": [{"type": "vo2", "distance": [9, 10], "reps": "5 x 1000 m at 5K pace, 2-3 min jog"}]},
+      {"date": "2027-03-17", "sessions": [{"type": "recovery", "distance": [7, 8]}]},
+      {"date": "2027-03-18", "sessions": [{"type": "mlr", "distance": [13, 14]}]},
+      {"date": "2027-03-19", "sessions": [{"type": "recovery", "distance": [7, 8]}]},
+      {"date": "2027-03-20", "sessions": [{"type": "tuneup", "distance": [9, 10], "race_distance": "10K"}]},
+      {"date": "2027-03-21", "sessions": [{"type": "long", "distance": [18, 19]}]}
+    ]},
+    {"week": 14, "phase": "race_prep", "days": [
+      {"date": "2027-03-22", "sessions": []},
+      {"date": "2027-03-23", "sessions": [{"type": "vo2", "distance": [10, 11], "reps": "5 x 1000 m at 5K pace, 2-3 min jog"}]},
+      {"date": "2027-03-24", "sessions": [{"type": "mlr", "distance": [13, 14]}]},
+      {"date": "2027-03-25", "sessions": [{"type": "ga", "distance": [9, 10]}]},
+      {"date": "2027-03-26", "sessions": [{"type": "recovery", "distance": [5, 6]}]},
+      {"date": "2027-03-27", "sessions": [{"type": "ga", "distance": [8, 9], "strides": 6}]},
+      {"date": "2027-03-28", "sessions": [{"type": "long", "distance": [20, 21], "mp_distance": [12, 14]}]}
+    ]},
+    {"week": 15, "phase": "race_prep", "days": [
+      {"date": "2027-03-29", "sessions": []},
+      {"date": "2027-03-30", "sessions": [{"type": "vo2", "distance": [9, 10], "reps": "5 x 1000 m at 5K pace, 2-3 min jog"}]},
+      {"date": "2027-03-31", "sessions": [{"type": "recovery", "distance": [6, 7]}]},
+      {"date": "2027-04-01", "sessions": [{"type": "mlr", "distance": [12, 13]}]},
+      {"date": "2027-04-02", "sessions": [{"type": "recovery", "distance": [6, 7]}]},
+      {"date": "2027-04-03", "sessions": [{"type": "tuneup", "distance": [9, 10], "race_distance": "10K"}]},
+      {"date": "2027-04-04", "sessions": [{"type": "long", "distance": [17, 18]}]}
+    ]},
+    {"week": 16, "phase": "taper", "days": [
+      {"date": "2027-04-05", "sessions": []},
+      {"date": "2027-04-06", "sessions": [{"type": "lt", "distance": [7, 8], "lt_minutes": [25, 30]}]},
+      {"date": "2027-04-07", "sessions": [{"type": "mlr", "distance": [10, 11]}]},
+      {"date": "2027-04-08", "sessions": [{"type": "ga", "distance": [7, 8]}]},
+      {"date": "2027-04-09", "sessions": [{"type": "recovery", "distance": [4, 5]}]},
+      {"date": "2027-04-10", "sessions": [{"type": "ga", "distance": [6, 7], "strides": 6}]},
+      {"date": "2027-04-11", "sessions": [{"type": "long", "distance": [15, 16]}]}
+    ]},
+    {"week": 17, "phase": "taper", "days": [
+      {"date": "2027-04-12", "sessions": []},
+      {"date": "2027-04-13", "sessions": [{"type": "vo2", "distance": [6, 7], "reps": "5 x 1000 m at 5K pace, 2-3 min jog"}]},
+      {"date": "2027-04-14", "sessions": [{"type": "mlr", "distance": [8, 9]}]},
+      {"date": "2027-04-15", "sessions": [{"type": "ga", "distance": [5, 6]}]},
+      {"date": "2027-04-16", "sessions": [{"type": "recovery", "distance": [3, 4]}]},
+      {"date": "2027-04-17", "sessions": [{"type": "ga", "distance": [5, 6], "strides": 6}]},
+      {"date": "2027-04-18", "sessions": [{"type": "long", "distance": [12, 13]}]}
+    ]},
+    {"week": 18, "phase": "taper", "days": [
+      {"date": "2027-04-19", "sessions": []},
+      {"date": "2027-04-20", "sessions": [{"type": "ga", "distance": [8, 9], "strides": 6}]},
+      {"date": "2027-04-21", "sessions": [{"type": "lt", "distance": [7, 8], "lt_minutes": [10, 15]}]},
+      {"date": "2027-04-22", "sessions": [{"type": "recovery", "distance": [5, 6]}]},
+      {"date": "2027-04-23", "sessions": []},
+      {"date": "2027-04-24", "sessions": [{"type": "recovery", "distance": [4, 5], "strides": 4}]},
+      {"date": "2027-04-25", "sessions": [{"type": "race"}]}
+    ]}
+  ]
+}
