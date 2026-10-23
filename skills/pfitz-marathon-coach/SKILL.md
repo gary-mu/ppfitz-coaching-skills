@@ -30,7 +30,7 @@ All scripts are in `scripts/`. They use the Python 3.8+ standard library only an
 | --- | --- |
 | `paces.py` | Turn a race result, LT test, or goal time into targets for every workout type, in every metric the runner has |
 | `race_calendar.py` | Count weeks backwards from race day, assign mesocycles, flag holidays and blackout dates |
-| `validate_plan.py` | Check a plan JSON against the rules below (`--schema` prints the expected format) |
+| `validate_plan.py` | Check a plan JSON against the rules below (`--schema` prints the expected format; `--json` gives machine-readable output) |
 
 ## Workflow
 
@@ -109,9 +109,9 @@ Structure of a typical week, from about 5 runs at the low tier to 7+ at the top:
 
 **Day classes** (used by the validator):
 
-- **hard:** LT, VO2max, tune-up race, long run with an MP segment, the marathon
-- **moderate:** long run without MP, MLR
-- **easy:** GA, recovery, strides, rest
+- **hard:** LT, VO2max, tune-up race, any run with an MP segment, the marathon
+- **moderate:** long run without MP, MLR, a speed session
+- **easy:** GA (strides included), recovery, cross-training, rest
 
 **Spacing rules:**
 
@@ -147,14 +147,24 @@ Write sessions in this style: `GA 8–9 mi + 6 × 100 m strides`, `MLR 12–13 m
 }
 ```
 
-Session `type` is one of `recovery`, `ga`, `mlr`, `long`, `lt`, `vo2`, `speed`, `tuneup`, `race`. An empty `sessions` list is a rest day, and two sessions in one day is a double. Optional fields:
+Each week has exactly 7 consecutive days. `phase` is one of `base`, `endurance`, `lt_endurance`, `race_prep`, `taper`, `recovery`, in that order. The race is the last day of the last taper week, and only `recovery` weeks may follow it.
 
-- `mp_distance` for a long run or MLR with an MP segment
-- `lt_minutes` for LT sessions
-- `reps` (text) for VO2max and speed
-- `race_distance` for tune-up races
+Session `type` is one of `recovery`, `ga`, `mlr`, `long`, `lt`, `vo2`, `speed`, `tuneup`, `race`, `xt` (cross-training), or `rest`. An empty `sessions` list is a rest day, and two runs in one day is a double. Every run except `race` needs `distance: [low, high]`. Other fields:
 
-Run `python3 scripts/validate_plan.py plan.json`. Fix every failure, run it again until it passes, and report the result.
+- `mp_distance`: an MP segment inside a long run, MLR, or GA run
+- `lt_minutes`: required for LT sessions
+- `reps` (text): required for VO2max, optional for speed
+- `race_distance` (text): required for tune-up races
+
+Optional top-level `holidays` (dates) and `config` (rule thresholds) are listed by `python3 scripts/validate_plan.py --schema`.
+
+Run `python3 scripts/validate_plan.py plan.json`:
+
+- **Exit 0:** pass. Mention any warnings (holidays, taper depth, peak timing) to the runner.
+- **Exit 1:** rule failures. Fix every one and run it again until it passes.
+- **Exit 2:** the JSON is malformed. The message names the field.
+
+Report the result when you present the plan.
 
 #### Manual checklist
 

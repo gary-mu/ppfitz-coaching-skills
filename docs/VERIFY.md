@@ -57,13 +57,19 @@ Source: `spec` (project brief) · `recall` (from earlier editions; likely but un
 
 | # | Rule | Default | Source | Page | Status |
 | - | --- | --- | --- | --- | --- |
-| V1 | Week-over-week volume ramp cap | ≤10% over the previous non-recovery week | ours | n/a | ours |
-| V2 | Lighter (recovery) week frequency | at least every 3–4 weeks | ours | n/a | ours |
+| V1 | Volume ramp cap | ≤10% (or +3 mi / +5 km, whichever is larger) above the highest earlier build week | ours | n/a | ours |
+| V2 | Lighter (recovery) week frequency | no more than 3 build weeks in a row without one | ours | n/a | ours |
 | V3 | Max run-range width | ≤2 mi / 3 km | ours | n/a | ours |
 | V4 | Day after a long run | rest or recovery | ours, from R5 | n/a | ours |
 | V5 | Day after LT/VO2 | easy, or an MLR at most (then an easy day) | ours, from R4/R5 | n/a | ours |
 | V6 | Day classes | hard = LT, VO2, tune-up, MP long run, race; moderate = long run, MLR; easy = everything else | ours | n/a | ours |
 | V7 | Metric priority | easy days led by HR/RPE ceiling; quality days led by pace (flat) or power (hills) | ours | n/a | ours |
+| V8 | What counts as a lighter week | ≥10% below the highest earlier build week | ours | n/a | ours |
+| V9 | MLR coverage | fail if fewer than 75% of endurance–race-prep weeks have an MLR | ours | n/a | ours |
+| V10 | Taper depth (warning only) | taper weeks ≤ 85% / 70% / 50% of peak | ours, loose bounds around P8 | n/a | ours |
+| V11 | Peak timing (warning only) | peak week 2–5 weeks before the taper starts | ours | n/a | ours |
+| V12 | Default holidays (warning only) | 24–26 Dec, 31 Dec, 1 Jan; plans can add their own | ours | n/a | ours |
+| V13 | Doubles at ≥70 mpw | allowed only if the extra run is a recovery run | ours, from R3 | n/a | ours |
 
 ## External facts used in tests
 
