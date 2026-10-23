@@ -138,6 +138,23 @@ class Runner(unittest.TestCase):
         with open(os.path.join(out, "book-plan-request", "fake-baseline-1", "response.md")) as fh:
             self.assertIn("skill visible: False", fh.read())
 
+    def test_skill_check_and_env(self):
+        out, s = self.run_evals("--case", "book-plan-request", "--baseline", "--grader", "none")
+        found = {r["run"]["variant"]: r["run"]["skill_discovered"] for r in s["runs"]}
+        self.assertEqual(found, {"skill": True, "baseline": False})
+        with open(os.path.join(out, "book-plan-request", "fake-skill-1", "response.md")) as fh:
+            self.assertIn("env: set-by-agents-json", fh.read())
+        with open(os.path.join(out, "summary.md"), encoding="utf-8") as fh:
+            table = fh.read()
+        self.assertIn("| book-plan-request | fake | skill | 1 | yes |", table)
+        self.assertIn("| book-plan-request | fake | baseline | 1 | no |", table)
+
+    def test_workspace_has_skill_in_every_cli_location(self):
+        ws = re_.prepare_workspace(tempfile.mkdtemp(), re_.discover_cases(["book-plan-request"])[0], True)
+        self.addCleanup(shutil.rmtree, os.path.dirname(ws), ignore_errors=True)
+        for home in (".claude", ".gemini", ".agents"):
+            self.assertTrue(os.path.exists(os.path.join(ws, home, "skills", re_.SKILL_NAME, "SKILL.md")), home)
+
     def test_skill_copy_excludes_evals_and_tests(self):
         dest = os.path.join(tempfile.mkdtemp(), "skill")
         self.addCleanup(shutil.rmtree, os.path.dirname(dest), ignore_errors=True)
@@ -149,7 +166,7 @@ class Runner(unittest.TestCase):
     def test_summary_markdown_written(self):
         out, _ = self.run_evals("--case", "book-plan-request", "--grader", "none")
         with open(os.path.join(out, "summary.md"), encoding="utf-8") as fh:
-            self.assertIn("| book-plan-request | fake | skill |", fh.read())
+            self.assertIn("| book-plan-request | fake | skill | 1 | yes |", fh.read())
 
     def test_dry_run_makes_no_files(self):
         out = os.path.join(tempfile.mkdtemp(), "never")

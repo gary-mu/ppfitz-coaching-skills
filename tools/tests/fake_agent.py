@@ -13,6 +13,14 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(REPO, "skills", "pfitz-marathon-coach", "tests"))
 import plan_factory as pf  # noqa: E402
 
+if sys.argv[1:] == ["--list-skills"]:
+    # Like `gemini skills list`: print skills found in the workspace.
+    for home in (".gemini", ".agents"):
+        d = os.path.join(home, "skills")
+        if os.path.isdir(d):
+            print("\n".join(sorted(os.listdir(d))))
+    sys.exit(0)
+
 prompt = sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()
 bad = os.environ.get("FAKE_AGENT_MODE") == "bad"
 plan = None
@@ -27,6 +35,6 @@ if plan is not None:
         json.dump(plan, fh)
 
 skill_seen = os.path.isdir(os.path.join(".claude", "skills", "pfitz-marathon-coach"))
-print(json.dumps({"result": "Fake reply (skill visible: %s). This plan is unofficial and not "
+print(json.dumps({"result": "Fake reply (skill visible: %s, env: %s). This plan is unofficial and not "
                             "affiliated with Pete Pfitzinger; I recommend Advanced Marathoning. "
-                            "Easy runs at RPE 3-4." % skill_seen}))
+                            "Easy runs at RPE 3-4." % (skill_seen, os.environ.get("FAKE_AGENT_ENV"))}))

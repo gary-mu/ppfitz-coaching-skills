@@ -6,8 +6,10 @@ skill-creator and `claude plugin eval` read). For every case x agent x
 variant, this script:
 
   1. makes a fresh workspace with the case's input files and, for the
-     "skill" variant, a copy of the skill in .claude/skills/ and
-     .agents/skills/ (where Claude Code, Gemini CLI and Codex look);
+     "skill" variant, a copy of the skill in .claude/skills/, .gemini/skills/
+     and .agents/skills/ (where Claude Code, Gemini CLI and Codex look);
+     if the agent has a "skill_check" command, it records whether the agent
+     can see the skill;
   2. runs the agent's command from tools/agents.json;
   3. grades the result: checks.json is graded in code (validate_plan.py does
      the plan checks), and graders/*.md are graded by an LLM judge;
@@ -49,7 +51,8 @@ import validate_plan as vp  # noqa: E402
 
 CHECK_TYPES = ("plan_validates", "summary_equals", "summary_between", "regex", "not_regex",
                "weeks_no_hard", "weeks_have_types", "dates_no_hard", "volume_not_above_input")
-SKIP_DIRS = {".git", ".claude", ".agents"}
+SKILL_HOMES = (".claude", ".agents", ".gemini")  # where each CLI looks in a workspace
+SKIP_DIRS = {".git"} | set(SKILL_HOMES)
 USER_SKILL_DIRS = ("~/.claude/skills", "~/.gemini/skills", "~/.agents/skills")
 
 
@@ -130,8 +133,8 @@ def prepare_workspace(run_dir, case, with_skill):
             dst = os.path.join(ws, name)
             (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
     if with_skill:
-        copy_skill(os.path.join(ws, ".claude", "skills", SKILL_NAME))
-        copy_skill(os.path.join(ws, ".agents", "skills", SKILL_NAME))
+        for home in SKILL_HOMES:
+            copy_skill(os.path.join(ws, home, "skills", SKILL_NAME))
     try:  # Codex wants a git repo; harmless for the others.
         subprocess.run(["git", "init", "-q"], cwd=ws, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, timeout=30)
@@ -161,11 +164,31 @@ def extract_output(spec, stdout, values):
     return stdout
 
 
+def agent_env(agent):
+    env = dict(os.environ)
+    env.update({k: str(v) for k, v in agent.get("env", {}).items()})
+    return env
+
+
+def skill_discovered(agent, ws, values):
+    """Runs the agent's optional skill_check command; True/False, or None if there isn't one."""
+    if not agent.get("skill_check"):
+        return None
+    try:
+        proc = subprocess.run(substitute(agent["skill_check"], values), cwd=ws, env=agent_env(agent),
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              universal_newlines=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return SKILL_NAME in (proc.stdout or "")
+
+
 def run_command(agent, values, cwd, timeout, stdin_text=None):
     cmd = substitute(agent["command"], values)
     started = time.time()
     try:
-        proc = subprocess.run(cmd, cwd=cwd, input=stdin_text if agent.get("stdin") else None,
+        proc = subprocess.run(cmd, cwd=cwd, env=agent_env(agent),
+                              input=stdin_text if agent.get("stdin") else None,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               universal_newlines=True, timeout=timeout)
         code, out, err = proc.returncode, proc.stdout, proc.stderr
@@ -401,17 +424,18 @@ def one_run(job, agents, grader_name, keep_workspace):
     ws = prepare_workspace(run_dir, case, variant == "skill")
     values = {"prompt": case.prompt, "workspace": ws, "python": sys.executable, "repo": REPO,
               "last_message": os.path.join(run_dir, "last_message.md")}
+    discovered = skill_discovered(agents[agent_name], ws, values)
     result = run_command(agents[agent_name], values, ws, case.timeout)
     with open(os.path.join(run_dir, "response.md"), "w", encoding="utf-8") as fh:
         fh.write(result["text"])
     with open(os.path.join(run_dir, "stderr.txt"), "w", encoding="utf-8") as fh:
         fh.write(result["stderr"])
-    for d in (".claude", ".agents"):
+    for d in SKILL_HOMES:
         shutil.rmtree(os.path.join(ws, d), ignore_errors=True)
     grader = agents.get(grader_name) if grader_name != "none" else None
     grading = grade(case, ws, result["text"], grader, run_dir)
     meta = {"case": case.name, "agent": agent_name, "variant": variant, "run": k,
-            "exit": result["exit"], "seconds": result["seconds"],
+            "exit": result["exit"], "seconds": result["seconds"], "skill_discovered": discovered,
             "command": [c if c != case.prompt else "<prompt>" for c in result["cmd"]]}
     grading["run"] = meta
     with open(os.path.join(run_dir, "grading.json"), "w", encoding="utf-8") as fh:
@@ -432,13 +456,14 @@ def write_summary(out_dir, results, warnings):
     rows = {}
     for g in results:
         m, s = g["run"], g["summary"]
-        rows.setdefault((m["case"], m["agent"], m["variant"]), []).append(s)
+        rows.setdefault((m["case"], m["agent"], m["variant"]), []).append(dict(s, found=m.get("skill_discovered")))
     lines = ["# Eval results", "", "Run at %s." % dt.datetime.now().strftime("%Y-%m-%d %H:%M"), ""]
     for w in warnings:
         lines.append("> **Warning:** %s" % w)
     if warnings:
         lines.append("")
-    lines += ["| Case | Agent | Variant | Runs | Passed / graded | Pass rate |", "| --- | --- | --- | --- | --- | --- |"]
+    lines += ["| Case | Agent | Variant | Runs | Skill found | Passed / graded | Pass rate |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
     totals = {}
     for (case, agent, variant), ss in sorted(rows.items()):
         p = sum(s["passed"] for s in ss)
@@ -446,8 +471,10 @@ def write_summary(out_dir, results, warnings):
         totals.setdefault((agent, variant), [0, 0])
         totals[(agent, variant)][0] += p
         totals[(agent, variant)][1] += n
-        lines.append("| %s | %s | %s | %d | %d / %d | %s |" % (case, agent, variant, len(ss), p, n,
-                                                           "%d%%" % round(100.0 * p / n) if n else "n/a"))
+        found = {s["found"] for s in ss}
+        found_txt = "n/a" if found == {None} else ("yes" if found == {True} else ("no" if found == {False} else "mixed"))
+        lines.append("| %s | %s | %s | %d | %s | %d / %d | %s |" % (case, agent, variant, len(ss), found_txt, p, n,
+                                                                "%d%%" % round(100.0 * p / n) if n else "n/a"))
     lines += ["", "| Agent | Variant | Overall pass rate |", "| --- | --- | --- |"]
     for (agent, variant), (p, n) in sorted(totals.items()):
         lines.append("| %s | %s | %s |" % (agent, variant, "%d%% (%d/%d)" % (round(100.0 * p / n), p, n) if n else "n/a"))
@@ -519,6 +546,9 @@ def main(argv=None):
             s = g["summary"]
             print("  %-22s %-8s %-8s #%d  %d/%d passed  (exit %s, %ss)"
                   % (c.name, a, v, k, s["passed"], s["passed"] + s["failed"], g["run"]["exit"], g["run"]["seconds"]))
+            if v == "skill" and g["run"]["skill_discovered"] is False:
+                print("    WARNING: %s did not list %s in this workspace, so this run probably "
+                      "didn't have the skill. See evals/README.md, 'Troubleshooting'." % (a, SKILL_NAME))
             results.append(g)
     write_summary(out_dir, results, warnings)
     print("Results: %s" % os.path.join(out_dir, "summary.md"))
