@@ -1,11 +1,32 @@
 {
   "fake": {
-    "command": ["{python}", "{repo}/tools/tests/fake_agent.py", "{prompt}"],
-    "output": {"kind": "json", "field": "result"}
+    "command": [
+      "{python}",
+      "{repo}/tools/tests/fake_agent.py",
+      "{prompt}"
+    ],
+    "output": {
+      "kind": "json",
+      "field": "result"
+    },
+    "env": {
+      "FAKE_AGENT_ENV": "set-by-agents-json"
+    },
+    "skill_check": [
+      "{python}",
+      "{repo}/tools/tests/fake_agent.py",
+      "--list-skills"
+    ]
   },
   "fake-grader": {
-    "command": ["{python}", "{repo}/tools/tests/fake_grader.py"],
+    "command": [
+      "{python}",
+      "{repo}/tools/tests/fake_grader.py"
+    ],
     "stdin": true,
-    "output": {"kind": "json", "field": "result"}
+    "output": {
+      "kind": "json",
+      "field": "result"
+    }
   }
 }

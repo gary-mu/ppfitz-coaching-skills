@@ -1,5 +1,5 @@
 {
-  "_comment": "Command templates for tools/run_evals.py. Placeholders: {prompt}, {last_message}, {workspace}, {python}, {repo}. If a CLI changes its flags, edit them here.",
+  "_comment": "Command templates for tools/run_evals.py. Placeholders: {prompt}, {last_message}, {workspace}, {python}, {repo}. Optional: env (extra environment variables), skill_check (a command whose output should list the skill). If a CLI changes its flags, edit them here.",
   "claude": {
     "command": ["claude", "-p", "{prompt}", "--output-format", "json",
                 "--permission-mode", "acceptEdits",
@@ -7,7 +7,10 @@
     "output": {"kind": "json", "field": "result"}
   },
   "gemini": {
+    "_note": "Gemini only loads workspace skills from trusted folders, so trust the fresh workspace for this run.",
     "command": ["gemini", "-p", "{prompt}", "--output-format", "json", "--yolo", "--skip-trust"],
+    "env": {"GEMINI_CLI_TRUST_WORKSPACE": "true"},
+    "skill_check": ["gemini", "skills", "list"],
     "output": {"kind": "json", "field": "response"}
   },
   "codex": {

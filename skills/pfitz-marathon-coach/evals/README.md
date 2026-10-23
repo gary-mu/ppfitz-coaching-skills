@@ -54,7 +54,7 @@ python3 tools/run_evals.py --agent claude --agent gemini --agent codex --baselin
 
 For each run, the script:
 
-1. Makes a fresh folder containing the case's input files. For the `skill` variant, it also copies the skill into `.claude/skills/` and `.agents/skills/`. The copy leaves out `evals/` and `tests/`, so the model can't read the answers.
+1. Makes a fresh folder containing the case's input files. For the `skill` variant, it also copies the skill into `.claude/skills/`, `.gemini/skills/` and `.agents/skills/`. The copy leaves out `evals/` and `tests/`, so the model can't read the answers.
 2. Runs the agent's command from `tools/agents.json`. If a CLI changes its flags, edit them there.
 3. Grades the result in two ways:
    - `checks.json` in code, using `validate_plan.py` for the plan checks.
@@ -62,6 +62,21 @@ For each run, the script:
 4. Writes `evals-results/<timestamp>/summary.md`, plus `grading.json`, `response.md` and the workspace for each run.
 
 `--baseline` runs each case without the skill too, so you can see what the skill adds. If you've installed the skill at user level (`~/.claude/skills`, `~/.gemini/skills` or `~/.agents/skills`), baseline runs may still find it. The script warns you about this, and you should move the skill aside while you run baselines.
+
+#### Troubleshooting: "no skill found"
+
+The summary's **Skill found** column shows whether the agent could see the skill in its workspace. This is only checked for agents that have a `skill_check` command in `agents.json`, which for now is Gemini. If a `skill` run shows **no**:
+
+- **Gemini CLI loads workspace skills only from trusted folders.** Every run uses a brand-new folder, so the runner sets `GEMINI_CLI_TRUST_WORKSPACE=true` and passes `--skip-trust`. To check this by hand:
+
+  ```bash
+  mkdir -p /tmp/gemini-skill-test/.gemini/skills
+  cp -R skills/pfitz-marathon-coach /tmp/gemini-skill-test/.gemini/skills/
+  cd /tmp/gemini-skill-test && GEMINI_CLI_TRUST_WORKSPACE=true gemini skills list
+  ```
+
+  If `pfitz-marathon-coach` isn't listed, update Gemini CLI (`npm install -g @google/gemini-cli@latest`) and try again.
+- **Skills can't be nested more than one folder deep.** The skill has to sit at `.gemini/skills/<name>/SKILL.md`. The runner already puts it there.
 
 ### 2. With skill-creator or `claude plugin eval` (Claude only)
 
