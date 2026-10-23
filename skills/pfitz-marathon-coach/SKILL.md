@@ -194,7 +194,7 @@ Full rules are in [references/adaptation-rules.md](references/adaptation-rules.m
   - **1–2 days:** drop them, and move the key session only if the spacing rules still hold.
   - **3–7 days:** rejoin at the current week with reduced volume for a few days, and drop quality rather than cram it.
   - **More than ~10 days:** re-plan from the reference.
-- **Illness:** if symptoms are only above the neck and mild, easy running is fine. With fever, chest symptoms, or body aches, don't run, and return gradually.
+- **Illness:** if symptoms are only above the neck and mild, easy running is fine. With fever, chest symptoms, or body aches, don't run, and return gradually. Explain this neck check to the runner and why it matters. Read the reference's Illness section for when to restart and how to return.
 - **Sleep-disrupted weeks** (newborn, shift work, jet lag): sleep comes first.
   - Keep the long run and MLR, shortened if needed, at easy effort.
   - Turn LT and VO2max into GA with strides.
