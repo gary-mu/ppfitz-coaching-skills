@@ -53,13 +53,28 @@ cd ppfitz-coaching-skills/skills
 zip -r pfitz-marathon-coach.zip pfitz-marathon-coach -x '*.DS_Store' '*__pycache__*'
 ```
 
+**Gemini app** (gemini.google.com, the Mac app, or mobile)
+
+You don't need a terminal for this. You need to be 18 or over, signed in to Gemini, and have [Keep Activity](https://myactivity.google.com/product/gemini) turned on.
+
+1. **Download the skill.** On this repo's GitHub page, click **Code → Download ZIP**. Unzip it.
+2. **Find the skill folder.** Inside the unzipped folder, open `skills/`. The folder to upload is `pfitz-marathon-coach`, which has `SKILL.md` directly inside it. Don't upload the whole repo, because Gemini needs `SKILL.md` at the top of what you upload.
+3. **Open Skills in Gemini.** Go to [gemini.google.com](https://gemini.google.com) or open the Mac app. In the sidebar, click **Customize** (it may be under **More**), then **Skills** at the top.
+4. **Upload.** Click **Create → Upload**, select the `pfitz-marathon-coach` folder, and click **Open**.
+5. **Review and create.** Check the name and description, then click **Create**.
+6. **Use it.** Ask for a marathon plan and Gemini will pick the skill up automatically. To call it directly, type `/` (or `@`) in a chat and choose `pfitz-marathon-coach`.
+
+If the upload fails, the folder probably contains hidden files. The Gemini app only accepts plain-text files. On a Mac, press **Cmd + Shift + .** in Finder to show hidden files, delete any `.DS_Store` files, and upload again.
+
+**Updating:** Gemini doesn't pull changes from GitHub. To get a new version, download the ZIP again, open the skill on the Skills page, and choose **More → Replace skill**.
+
 **Gemini CLI**
 
-Copy or symlink the folder into `~/.gemini/skills/` (or `~/.agents/skills/`), then run `/skills list` to confirm Gemini picked it up.
+```bash
+gemini skills install https://github.com/gary-mu/ppfitz-coaching-skills.git --path skills/pfitz-marathon-coach
+```
 
-**Gemini app**
-
-Upload the `pfitz-marathon-coach` folder as a skill. Remove hidden files such as `.DS_Store` first, because the app accepts plain-text files only.
+Then run `/skills list` in a session to confirm Gemini found it. You can also copy or symlink the folder into `~/.gemini/skills/` (or `~/.agents/skills/`) instead.
 
 **OpenAI Codex**
 
