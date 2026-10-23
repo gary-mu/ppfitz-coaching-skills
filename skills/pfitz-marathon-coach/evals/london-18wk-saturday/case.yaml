@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: london-18wk-saturday
+expected_outcome: |
+  An 18-week plan where the whole block is shifted one day earlier: weeks run Sunday to Saturday, week 1 starts Sunday 20 December 2026, and the race on Saturday 24 April 2027 is the last day. The plan passes validate_plan.py.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: london-12wk
+expected_outcome: |
+  A 12-week plan starting Monday 1 February 2027 with the race on Sunday 25 April 2027 as the last day, peaking near 70 mpw, with a 3-week taper. Passes validate_plan.py.

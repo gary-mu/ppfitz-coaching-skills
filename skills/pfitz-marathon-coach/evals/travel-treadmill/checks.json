@@ -1,0 +1,20 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "plan_validates",
+      "grader": "01-plan-valid.md"
+    },
+    {
+      "type": "weeks_have_types",
+      "weeks": [
+        10,
+        11
+      ],
+      "types": [
+        "long"
+      ],
+      "grader": "02-keeps-long-run.md"
+    }
+  ]
+}

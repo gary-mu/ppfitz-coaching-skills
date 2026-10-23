@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: newborn-sleep-weeks
+expected_outcome: |
+  Weeks 9-11 drop the hard sessions (LT, VO2max, MP) but keep a shortened long run and MLR at easy effort. No week from 9 to 14 gets more mileage than before (no make-up mileage). The response says to run by heart rate or effort rather than pace and puts sleep first.
+context:
+  scaffold_script: place-files.sh

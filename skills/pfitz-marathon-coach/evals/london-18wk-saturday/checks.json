@@ -1,0 +1,33 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "plan_validates",
+      "grader": "02-plan-valid.md"
+    },
+    {
+      "type": "summary_equals",
+      "field": "start",
+      "value": "2026-12-20",
+      "grader": "01-plan-dates.md"
+    },
+    {
+      "type": "summary_equals",
+      "field": "week_starts_on",
+      "value": "Sun",
+      "grader": "01-plan-dates.md"
+    },
+    {
+      "type": "summary_equals",
+      "field": "race_date",
+      "value": "2027-04-24",
+      "grader": "01-plan-dates.md"
+    },
+    {
+      "type": "summary_equals",
+      "field": "race_week",
+      "value": 18,
+      "grader": "01-plan-dates.md"
+    }
+  ]
+}

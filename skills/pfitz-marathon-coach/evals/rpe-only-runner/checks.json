@@ -1,0 +1,11 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "regex",
+      "pattern": "\\bRPE\\b|perceived effort|effort",
+      "grader": "02-rpe.md",
+      "partial": true
+    }
+  ]
+}

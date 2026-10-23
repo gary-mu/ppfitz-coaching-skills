@@ -63,15 +63,27 @@ When things go wrong (missed runs, illness, travel, a newborn, a race-day change
 
 ### Status
 
-`SKILL.md` is drafted and `validate_plan.py` works. `paces.py`, `race_calendar.py`, and the reference files are still placeholders, so for those steps the model does the work by hand. Roadmap: evals, then `paces.py` and `race_calendar.py`, then the reference files, then workout-log analysis.
+`SKILL.md` is drafted, `validate_plan.py` works, and there are 9 eval cases. `paces.py`, `race_calendar.py`, and the reference files are still placeholders, so for those steps the model does the work by hand. Roadmap: `paces.py` and `race_calendar.py`, then the reference files, then workout-log analysis.
 
-Run the unit tests from the repo root. They need only Python 3.8+ and nothing else installed:
+## Testing
 
-```bash
-python3 -m unittest discover -s skills/pfitz-marathon-coach/tests -v
-```
+There are two kinds of test:
 
-GitHub Actions runs the same tests on every pull request. Numbers are being checked against the book in [docs/VERIFY.md](docs/VERIFY.md).
+- **Unit tests** check the scripts. They need only Python 3.8+ and make no model calls. GitHub Actions runs them on every pull request.
+
+  ```bash
+  python3 -m unittest discover -s skills/pfitz-marathon-coach/tests -v
+  python3 -m unittest discover -s tools/tests -v
+  ```
+
+- **Evals** check what a model does with the skill: correct dates for London 2027, safe changes for a newborn or a cold, declining to copy the book, and so on. They make real model calls on Claude Code, Gemini CLI, and Codex. See [the evals README](skills/pfitz-marathon-coach/evals/README.md) for details.
+
+  ```bash
+  python3 tools/run_evals.py --dry-run --agent claude --agent gemini --agent codex --baseline
+  python3 tools/run_evals.py --agent claude --case london-18wk-sunday
+  ```
+
+The skill's numbers are being checked against the book in [docs/VERIFY.md](docs/VERIFY.md).
 
 ## Design principles
 
@@ -153,7 +165,10 @@ skills/
       race_calendar.py          # week grid backwards from race day
       validate_plan.py          # code-checked plan rules
     tests/                      # unit tests for the scripts (stdlib unittest)
-    evals/                      # test prompts and expected behaviour
+    evals/<case>/               # eval cases: prompt, expected outcome, graders, code checks
+tools/
+  run_evals.py                  # runs the evals on Claude Code / Gemini CLI / Codex
+  agents.json                   # each CLI's command line (edit if flags change)
 .github/workflows/tests.yml     # runs the unit tests on every PR
 docs/
   VERIFY.md                     # numbers to check against the book

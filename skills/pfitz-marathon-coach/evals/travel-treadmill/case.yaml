@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: travel-treadmill
+expected_outcome: |
+  Weekday runs in weeks 10-11 fit in 60 minutes and are given by time; each week keeps its long run at the weekend and a quality session, without stacking hard days. Passes validate_plan.py.
+context:
+  scaffold_script: place-files.sh

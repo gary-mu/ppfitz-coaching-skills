@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stryd-power-targets
+expected_outcome: |
+  Targets for each workout type in pace (from the 10K), heart rate (from max/resting HR) and power (from CP), with the power mapping labelled as the skill's own.

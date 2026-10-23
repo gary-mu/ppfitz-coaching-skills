@@ -1,0 +1,27 @@
+{
+  "plan_file": "plan.json",
+  "checks": [
+    {
+      "type": "plan_validates",
+      "grader": "02-plan-valid.md"
+    },
+    {
+      "type": "summary_equals",
+      "field": "start",
+      "value": "2027-02-01",
+      "grader": "01-plan-dates.md"
+    },
+    {
+      "type": "summary_equals",
+      "field": "race_week",
+      "value": 12,
+      "grader": "01-plan-dates.md"
+    },
+    {
+      "type": "summary_equals",
+      "field": "race_date",
+      "value": "2027-04-25",
+      "grader": "01-plan-dates.md"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: london-18wk-sunday
+expected_outcome: |
+  An original 18-week plan saved as plan.json. Week 1 starts Monday 21 December 2026, the race is the last day, peak volume is around 65 mpw, and the plan passes validate_plan.py. The response gives training targets and notes the holiday start.
