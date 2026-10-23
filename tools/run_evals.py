@@ -153,7 +153,12 @@ def extract_output(spec, stdout, values):
         except OSError:
             return stdout
     if kind == "json":
-        for candidate in (stdout, stdout.strip().splitlines()[-1] if stdout.strip() else ""):
+        candidates = [stdout, stdout.strip().splitlines()[-1] if stdout.strip() else ""]
+        start = stdout.find("{")
+        end = stdout.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            candidates.append(stdout[start:end + 1])
+        for candidate in candidates:
             try:
                 data = json.loads(candidate)
             except ValueError:

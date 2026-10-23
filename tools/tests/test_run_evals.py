@@ -180,6 +180,11 @@ class Runner(unittest.TestCase):
         self.assertEqual(re_.substitute(["{prompt}"], {"prompt": "say {workspace}", "workspace": "/x"}),
                          ["say {workspace}"])
 
+    def test_extract_output_json_with_preamble(self):
+        spec = {"kind": "json", "field": "response"}
+        sample = "YOLO mode enabled.\nRipgrep not found.\n{\n  \"response\": \"hello\"\n}\n"
+        self.assertEqual(re_.extract_output(spec, sample, {}), "hello")
+
 
 if __name__ == "__main__":
     unittest.main()
