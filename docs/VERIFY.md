@@ -83,6 +83,9 @@ Used by `paces.py` and `analyze_training.py`. None of these are from the book.
 | A4 | MP band | MP x 0.99 to x 1.02 | ours | ours |
 | A5 | Long run / MLR / long-always distances | longest run >= 12 mi is the long run; any run >= 17 mi is long; others >= 10 mi are MLRs | ours | ours |
 | A6 | Quality detection | LT: 12+ min at LT level from blocks >= 90 s; VO2max: 3+ reps of 90 s - 8 min; MP segment: 3+ mi; 2% slack on zone edges; 30-s smoothing | ours | ours |
+| A11 | Level edges | MP from 2% below MP's slow end; LT and VO2 halfway between neighbouring zones; workout-title hints (MP / threshold / openers) settle boundary calls | ours | ours |
+| A12 | Duplicates and split sessions | duplicate = same sport, overlapping by 50%+ of the shorter; split = same day, < 60 min apart | ours | ours |
+| A13 | Suspect HR | HR above the GA ceiling while power is at or below the recovery band | ours | ours |
 | A7 | Easy runs too fast | flag when >= 25% of easy runs are above the GA ceiling (HR, then power, then pace) | ours | ours |
 | A8 | Aerobic decoupling | flag > 5% on steady long runs (after a 10-min warm-up) | ours (common coaching heuristic) | ours |
 | A9 | Plan adherence | under < 85% of the planned low end; over > 110% of the planned high end; key sessions may move by a day | ours | ours |

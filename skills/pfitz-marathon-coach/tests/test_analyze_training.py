@@ -141,6 +141,49 @@ class LapsAndSummaries(unittest.TestCase):
         self.assertTrue(any("Treadmill" in n for n in rep["data_notes"]))
 
 
+class RealWorldQuirks(unittest.TestCase):
+    """Patterns seen in real Strava/Stryd exports."""
+
+    def load(self, files):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        for name, start, seg in files:
+            with open(os.path.join(d, name + ".fit"), "wb") as fh:
+                fh.write(wf.fit_bytes(start, seg))
+        return wi.load([d], utc_offset_min=0)
+
+    def test_split_session_is_one_run(self):
+        acts = self.load([("a", wf.utc(2027, 3, 2, 7), wf.intervals(2, 600, 412, 164, 285)),
+                          ("b", wf.utc(2027, 3, 2, 8, 0), wf.easy(2, 540, 140, 215))])
+        rep = at.analyze(acts, zones())
+        self.assertEqual(len(rep["runs"]), 1)
+        self.assertIn("(2 files)", rep["runs"][0]["session"])
+        self.assertNotIn("doubles", [f["id"] for f in rep["findings"]])
+
+    def test_named_mp_blocks_in_a_long_run(self):
+        seg = wf.easy(3, 520, 145, 225)
+        for _ in range(3):
+            seg += [(1000, wf.MILE_M / 440, 160, 270), (240, 3.0, 150, 220)]  # ~90% CP, MP-ish pace
+        seg += wf.easy(2, 520, 145, 225)
+        acts = self.load([("lr", wf.utc(2027, 3, 7, 8), seg)])
+        acts[0]["name"] = "Long Run w 3x 17:00 MP tempo"
+        run = at.analyze(acts, zones())["runs"][0]
+        self.assertEqual(run["type"], "long")
+        self.assertTrue(run["detail"].get("mp_m"))
+        self.assertEqual(run["hardness"], "hard")
+
+    def test_named_threshold_blocks_count_as_lt(self):
+        acts = self.load([("st", wf.utc(2027, 3, 3, 7), wf.intervals(3, 660, 430, 160, 273))])  # 91% CP
+        acts[0]["name"] = "Sub-Threshold Intervals: 3x 11:00"
+        self.assertEqual(at.analyze(acts, zones())["runs"][0]["type"], "lt")
+
+    def test_wrist_hr_glitch_is_not_called_too_fast(self):
+        acts = self.load([("e%d" % i, wf.utc(2027, 3, 2 + i, 7), wf.easy(6, 560, 172, 200)) for i in range(3)])
+        rep = at.analyze(acts, zones())
+        self.assertNotIn("easy_too_fast", [f["id"] for f in rep["findings"]])
+        self.assertTrue(any("locking" in n for n in rep["data_notes"]))
+
+
 class Cli(unittest.TestCase):
     def run_cli(self, *args):
         p = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "analyze_training.py")] + list(args),

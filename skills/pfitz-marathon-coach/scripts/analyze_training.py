@@ -90,12 +90,16 @@ class Levels:
     def __init__(self, z, use_power, tol):
         self.z, self.use_power, self.tol = z, use_power, tol
         b = z["bands"]
+        # Level edges: just below MP's slow end, then halfway between neighbouring zones, so an
+        # effort at the top of one zone isn't pulled into the next.
         if use_power:
-            self.edges = [b["mp"]["power"][0] * (1 - tol), b["lt"]["power"][0] * (1 - tol),
-                          b["vo2"]["power"][0] * (1 - tol)]
-        else:  # pace: an effort reaches a level when it's at least as fast as the zone's slow edge
-            self.edges = [b["mp"]["pace"][1] * (1 + tol), b["lt"]["pace"][1] * (1 + tol),
-                          b["vo2"]["pace"][1] * (1 + tol)]
+            self.edges = [b["mp"]["power"][0] * (1 - tol),
+                          (b["mp"]["power"][1] + b["lt"]["power"][0]) / 2.0,
+                          (b["lt"]["power"][1] + b["vo2"]["power"][0]) / 2.0]
+        else:  # pace in s/m: faster = smaller
+            self.edges = [b["mp"]["pace"][1] * (1 + tol),
+                          (b["mp"]["pace"][0] + b["lt"]["pace"][1]) / 2.0,
+                          (b["lt"]["pace"][0] + b["vo2"]["pace"][1]) / 2.0]
 
     def level(self, value):
         if value is None:
@@ -151,6 +155,11 @@ def lap_blocks(run, levels):
     return out
 
 
+MP_HINT = re.compile(r"\bMP\b|marathon[ -]pace", re.I)
+LT_HINT = re.compile(r"threshold|\bLT\b|tempo|cruise", re.I)
+EASY_HINT = re.compile(r"opener|priming|shakeout|strides|recovery|\beasy\b|\bEZ\b", re.I)
+
+
 def classify_run(run, z, cfg):
     """Sets run['type'], run['detail'] and run['basis']."""
     run["detail"], run["blocks"] = {}, []
@@ -162,17 +171,34 @@ def classify_run(run, z, cfg):
     if levels:
         blocks = zone_blocks(run, levels)
         basis = ("power stream" if use_power else "pace stream") if blocks is not None else basis
+        if blocks is None and use_power:  # power missing for part of the run: try pace
+            pace_levels = Levels(z, False, cfg["tolerance"])
+            blocks = zone_blocks(run, pace_levels)
+            if blocks is not None:
+                levels, basis = pace_levels, "pace stream"
         if blocks is None and run.get("laps"):
             blocks, basis = lap_blocks(run, levels), "laps"
     elif run.get("efforts"):
         basis = "efforts (no zones)"
     run["basis"] = basis
     blocks = blocks or []
+    # The runner's own workout title settles MP-vs-LT calls at the zone boundary.
+    if MP_HINT.search(name) and not any(b["level"] == 3 for b in blocks):
+        for b in blocks:
+            if b["level"] == 2:
+                b["level"] = 1
+        run["detail"]["mp_hint"] = True
+    elif LT_HINT.search(name):
+        for b in blocks:
+            if b["level"] == 1 and b["duration_s"] >= 90:
+                b["level"] = 2
+    if EASY_HINT.search(name):
+        blocks = [b for b in blocks if b["duration_s"] < 90]  # openers / strides: pickups only
     run["blocks"] = blocks
 
     race_like = re.search(r"\b(race|parkrun|tune.?up|5k|8k|10k|15k|half marathon|10 ?mile)\b", name) \
         and not re.search(r"pace|tempo|interval|workout|training|threshold", name)
-    if race_like and z and pace and pace <= z["mp"] * (1 + cfg["tolerance"]):
+    if run.get("race_flag") or (race_like and z and pace and pace <= z["mp"] * (1 + cfg["tolerance"])):
         run["type"] = "race" if (run.get("distance_m") or 0) >= 40000 else "tuneup"
         return run
 
@@ -223,13 +249,15 @@ def clearly_harder(run, effort, ratio=1.12):
 
 def refine_week_types(runs, z, cfg):
     """Long run, MLR, GA or recovery for runs without a quality session."""
-    plain = [r for r in runs if r["type"] == "easy"]
-    longest = max(plain, key=lambda r: r.get("distance_m") or 0, default=None)
-    for r in plain:
+    candidates = [r for r in runs if r["type"] in ("easy", "lt", "vo2")]
+    longest = max(candidates, key=lambda r: r.get("distance_m") or 0, default=None)
+    for r in candidates:
         d = r.get("distance_m") or 0
         if d >= cfg["long_always_m"] or (r is longest and d >= cfg["long_min_m"]):
-            r["type"] = "long"
-        elif d >= cfg["mlr_min_m"]:
+            r["type"] = "long"  # quality inside a long run stays in r["detail"]
+    for r in [r for r in runs if r["type"] == "easy"]:
+        d = r.get("distance_m") or 0
+        if d >= cfg["mlr_min_m"]:
             r["type"] = "mlr"
         else:
             r["type"] = "ga"
@@ -252,6 +280,12 @@ def effort_above(run, z, zone, check_hr=True, tol=0.02):
     b = z["bands"][zone]
     if check_hr and run.get("avg_hr") and b.get("hr") and b["hr"][1]:
         if run["avg_hr"] > b["hr"][1]:
+            easy_power = z["bands"]["recovery"].get("power", [None, None])[1]
+            if run.get("avg_power") and easy_power and run["avg_power"] <= easy_power:
+                # HR says hard but power is at recovery level: more likely a bad HR reading than a
+                # hard run. (Heat or fatigue can raise HR too, so only flag clear mismatches.)
+                run["hr_suspect"] = True
+                return False, "avg HR %d above %d, but power %d W is easy" % (run["avg_hr"], b["hr"][1], run["avg_power"])
             return True, "avg HR %d > %d" % (run["avg_hr"], b["hr"][1])
         return False, "avg HR %d" % run["avg_hr"]
     if run.get("avg_power") and b.get("power") and b["power"][1]:
@@ -271,9 +305,59 @@ HARDNESS = {"recovery": "easy", "ga": "easy", "mlr": "moderate", "long": "modera
 
 
 def hardness(run):
-    if run["type"] in ("long", "mlr", "ga") and run["detail"].get("mp_m"):
+    d = run["detail"]
+    if run["type"] in ("long", "mlr", "ga") and (d.get("mp_m") or d.get("lt_minutes") or d.get("reps")):
         return "hard"
     return HARDNESS.get(run["type"], "easy")
+
+
+# ---------------------------------------------------------------- split sessions
+
+SPLIT_GAP_S = 60 * 60
+
+
+def merge_split_sessions(acts):
+    """A run saved as two files (watch stopped mid-workout) is one session, not a double.
+    Same-day runs less than an hour apart are joined, streams included."""
+    out = []
+    for a in acts:
+        prev = out[-1] if out else None
+        if prev is not None and prev["sport"] == "run" == a["sport"] and prev["date"] == a["date"]:
+            sp, sa = wi._span(prev), wi._span(a)
+            if sp and sa and 0 <= (sa[0] - sp[1]).total_seconds() < SPLIT_GAP_S:
+                out[-1] = join_runs(prev, a)
+                continue
+        out.append(a)
+    return out
+
+
+def join_runs(a, b):
+    m = dict(a)
+    m["parts"] = a.get("parts", 1) + 1
+    m["file"] = "%s + %s" % (a.get("file"), b.get("file"))
+    for k in ("distance_m", "moving_s"):
+        m[k] = (a.get(k) or 0) + (b.get(k) or 0) or None
+    sa, sb = wi._span(a), wi._span(b)
+    m["elapsed_s"] = (sb[1] - sa[0]).total_seconds()
+    for k in ("avg_hr", "avg_power"):
+        parts = [(x.get(k), x.get("moving_s") or 0) for x in (a, b) if x.get(k)]
+        w = sum(t for _, t in parts)
+        m[k] = round(sum(v * t for v, t in parts) / w) if parts and w else (parts[0][0] if parts else None)
+    m["max_hr"] = max([x.get("max_hr") or 0 for x in (a, b)]) or None
+    m["laps"] = (a.get("laps") or []) + (b.get("laps") or [])
+    m["efforts"] = (a.get("efforts") or []) + (b.get("efforts") or [])
+    s1, s2 = a.get("_stream"), b.get("_stream")
+    if s1 and s2 and (s1["dist"] is None) == (s2["dist"] is None):
+        off = s1["dist"][-1] if s1["dist"] is not None else 0
+        n = len(s1["t"])
+        m["_stream"] = {"t": s1["t"] + [n + t for t in s2["t"]],
+                        "dist": (s1["dist"] + [off + d for d in s2["dist"]]) if s1["dist"] is not None else None,
+                        "hr": s1["hr"] + s2["hr"], "power": (s1["power"] or [None] * n) + (s2["power"] or [None] * len(s2["t"])),
+                        "moving": s1["moving"] + s2["moving"]}
+    else:
+        m["_stream"] = s1 or s2
+    m["decoupling_pct"] = None
+    return m
 
 
 # ---------------------------------------------------------------- weeks
@@ -313,6 +397,8 @@ def week_stats(week, units):
         "long_m": (longest.get("distance_m") or 0) if longest is not None and longest["type"] == "long" else 0,
         "longest_m": (longest.get("distance_m") or 0) if longest is not None else 0,
         "mlr": sum(1 for r in runs if r["type"] == "mlr"),
+        "race_m": max([r.get("distance_m") or 0 for r in runs if r["type"] in ("tuneup", "race")
+                       and (r.get("distance_m") or 0) >= 15000] or [0]),
         "quality": ["%s %s" % (r["date"], describe_type(r)) for r in quality],
         "xt_s": sum(a.get("moving_s") or 0 for d in week["days"].values() for a in d if a["sport"] != "run"),
     })
@@ -326,8 +412,13 @@ def describe_type(r):
         return "LT %s min%s" % (d.get("lt_minutes"), " (zone unknown)" if d.get("zone_unknown") else "")
     if t == "vo2":
         return "VO2max %d reps%s" % (d.get("reps", 0), " (zone unknown)" if d.get("zone_unknown") else "")
+    if t == "long" and d.get("lt_minutes"):
+        return "long run with %s min LT" % d["lt_minutes"]
+    if t == "long" and d.get("reps"):
+        return "long run with %d fast reps" % d["reps"]
     if d.get("mp_m"):
-        return "%s with MP segment" % {"long": "long run", "mlr": "MLR", "ga": "GA run"}.get(t, t)
+        return "%s with %s at MP" % ({"long": "long run", "mlr": "MLR", "ga": "GA run"}.get(t, t),
+                                      "%.1f mi" % (d["mp_m"] / MILE_M))
     return {"tuneup": "tune-up race", "race": "race", "long": "long run", "mlr": "MLR", "ga": "GA",
             "recovery": "recovery"}.get(t, t)
 
@@ -377,7 +468,7 @@ def method_findings(weeks, units, findings):
                                  fmt_dist(best, units))})
         best = w["volume_m"] if best is None else max(best, w["volume_m"])
     if full:
-        no_long = [w["start"] for w in full if not w["long_m"]]
+        no_long = [w["start"] for w in full if not w["long_m"] and not w.get("race_m")]
         no_mlr = [w["start"] for w in full if not w["mlr"]]
         if no_mlr:
             findings.append({"id": "missing_mlr", "severity": "medium" if len(no_mlr) > len(full) / 2 else "low",
@@ -399,8 +490,7 @@ def intensity_findings(runs, z, cfg, units, findings):
     easy = [r for r in runs if r["type"] in ("ga", "recovery") and not r["detail"].get("mp_m")]
     too_fast, judged = [], 0
     for r in easy:
-        zone = "recovery" if r["type"] == "recovery" else "ga"
-        above, ev = effort_above(r, z, zone)
+        above, ev = effort_above(r, z, "ga")
         if ev:
             judged += 1
         if above:
@@ -580,6 +670,7 @@ def analyze(acts, z=None, plan=None, units="mi", since=None, until=None, week_st
             week_start = dt.date.fromisoformat(plan["weeks"][0]["days"][0]["date"]).weekday()
         else:
             week_start = 0
+    acts = merge_split_sessions(sorted(acts, key=lambda a: (a["date"], a.get("start_utc") or "")))
     for a in acts:
         if a["sport"] == "run":
             classify_run(a, z, cfg)
@@ -602,6 +693,19 @@ def analyze(acts, z=None, plan=None, units="mi", since=None, until=None, week_st
     if plan:
         upto = until or max(a["date"] for a in acts)
         adherence = plan_adherence(plan, weeks, units, findings, upto)
+    if z and z["bands"]["mp"].get("power"):
+        cp = z["bands"]["lt"]["power"][1]  # LT top = 100% CP
+        mp_blocks = [b for r in runs if r["detail"].get("mp_hint") for b in r["blocks"]
+                     if b["level"] == 1 and b.get("avg_power") and b["duration_s"] >= 300]
+        if mp_blocks and cp:
+            avg = sum(b["avg_power"] * b["duration_s"] for b in mp_blocks) / float(sum(b["duration_s"] for b in mp_blocks))
+            notes.append("Your MP-labelled efforts averaged %d W (%d%% of CP). This skill's MP power band is "
+                         "%d-%d W (82-90%% of CP, its own mapping): check it matches how MP feels for you."
+                         % (avg, round(100 * avg / cp), z["bands"]["mp"]["power"][0], z["bands"]["mp"]["power"][1]))
+    suspect = [r["date"] for r in runs if r.get("hr_suspect")]
+    if suspect:
+        notes.append("Heart rate looked too high for the power on %s; that's usually a wrist sensor locking "
+                     "onto cadence, so those runs were judged by power." % ", ".join(suspect))
     no_hr = sum(1 for r in runs if not r.get("avg_hr"))
     if no_hr:
         notes.append("%d of %d runs have no heart rate." % (no_hr, len(runs)))
@@ -642,7 +746,7 @@ def run_view(r, units):
     v["moving"] = paces.fmt_duration(r["moving_s"]) if r.get("moving_s") else None
     p = pace_of(r)
     v["pace"] = "%s/%s" % (paces.fmt_pace(p, units), units) if p else None
-    v["session"] = describe_type(r)
+    v["session"] = describe_type(r) + (" (%d files)" % r["parts"] if r.get("parts") else "")
     v["detail"] = r["detail"]
     v["hardness"] = hardness(r)
     return v
@@ -738,7 +842,7 @@ def main(argv=None):
     except (InputError, wi.ImportError_, paces.InputError, vp.InputError, ValueError, OSError) as exc:
         sys.stderr.write("analyze_training: %s\n" % exc)
         return 2
-    rep["data_notes"] = ["Skipped: " + w for w in warnings] + rep["data_notes"]
+    rep["data_notes"] = warnings + rep["data_notes"]
     print(json.dumps(rep, indent=2) if args.json else render(rep))
     return 0
 

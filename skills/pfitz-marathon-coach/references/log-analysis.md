@@ -36,7 +36,24 @@ This skill doesn't call it. Since November 2024, Strava's API agreement has rest
 
 **Without zones** (no race, goal or CP), quality comes from the run's own contrast. Three or more reps clearly harder than the rest make a VO2max session; 12+ minutes of longer blocks make an LT session. These are labelled "zone unknown". A single, slightly faster stretch at the end is treated as a progression run, not a tempo.
 
-Zone edges get 2% slack. All of these thresholds are this skill's own (docs/VERIFY.md, section A).
+**Level edges:** MP level starts 2% below MP's slow end. The LT and VO2max levels start halfway between neighbouring zones, so an effort at the top of the MP band isn't pulled up into LT. All thresholds are this skill's own (docs/VERIFY.md, section A).
+
+**The runner's own workout titles settle calls at the boundaries:**
+
+- "MP" or "marathon pace" in the name: LT-level blocks count as MP, unless any block reached VO2max.
+- "Threshold", "LT", "tempo" or "cruise": MP-level blocks of 90 s or longer count as LT.
+- "Openers", "priming", "shakeout", "strides", "recovery", "easy" or "EZ": only short pickups are kept, so these stay easy runs.
+- A Strava "Competition" tag marks a race.
+
+**A long run with work inside it** (MP blocks or LT blocks) is still the week's long run. The work is kept in its detail, and it counts as a hard day.
+
+## Real-export quirks it handles
+
+- **Duplicate uploads:** the same run from a watch and a phone app overlaps in time. Only the copy with the most data is kept (power first, then a stream, then laps).
+- **Split sessions:** one workout saved as two files less than an hour apart is joined into one run, so it isn't counted as a double.
+- **Wrist HR glitches:** HR above the GA ceiling at recovery-level power is treated as a bad reading, not a hard run, and listed in the data notes. Heat and fatigue also raise HR, so smaller mismatches are still reported.
+- **Large exports:** with `--since` / `--until`, rows outside the window are skipped before any file is opened. A five-week review of a 2,400-activity export takes a few seconds.
+- **MP power calibration:** when runs are labelled MP and there's a CP, the data notes compare the average MP-block power with the skill's MP band (82–90% of CP). The runner can then check that the mapping fits them.
 
 ## Findings
 

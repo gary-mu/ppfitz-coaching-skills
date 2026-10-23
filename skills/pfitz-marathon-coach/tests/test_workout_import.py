@@ -141,6 +141,39 @@ class StravaExport(Tmp):
         self.assertAlmostEqual(wi.strava_distance(h, ["6.21", "3.0"], 3333, None), 6.21 * MI)
 
 
+class DuplicatesAndWindows(Tmp):
+    def test_duplicate_uploads_keep_the_richest(self):
+        seg = wf.easy(5, 540, 140, 215)
+        start = wf.utc(2027, 1, 5, 13)
+        gpx_no_power = wf.gpx_text(start + wf.dt.timedelta(seconds=1), [(s[0], s[1], s[2], 0) for s in seg])
+        self.write("phone.gpx", gpx_no_power)
+        self.write("watch.fit", wf.fit_bytes(start, seg))
+        warnings = []
+        acts = wi.load([self.dir], utc_offset_min=0, warnings=warnings)
+        self.assertEqual(len(acts), 1)
+        self.assertEqual(acts[0]["source"], "fit")
+        self.assertTrue(any("duplicate" in w for w in warnings))
+
+    def test_separate_runs_same_day_are_kept(self):
+        self.write("am.fit", wf.fit_bytes(wf.utc(2027, 1, 5, 7), wf.easy(5, 540, 140)))
+        self.write("pm.fit", wf.fit_bytes(wf.utc(2027, 1, 5, 18), wf.easy(4, 560, 135)))
+        self.assertEqual(len(self.load(self.dir)), 2)
+
+    def test_strava_window_skips_files_outside(self):
+        files = wf.strava_export([
+            ("1", wf.utc(2026, 6, 1, 13), "Old", wf.easy(5, 540, 140), "fit"),
+            ("2", wf.utc(2027, 1, 5, 13), "New", wf.easy(5, 540, 140), "fit", True)])
+        opened = []
+
+        def opener(rel):
+            opened.append(rel)
+            return files.get(rel)
+        acts = wi.read_strava_csv(files["activities.csv"].decode(), opener, "x.csv", since="2027-01-01")
+        self.assertEqual([a["name"] for a in acts], ["New"])
+        self.assertEqual(opened, ["activities/2.fit.gz"])
+        self.assertTrue(acts[0]["race_flag"])     # Strava "Competition" tag
+
+
 class GenericCsvAndJson(Tmp):
     def test_generic_csv_km(self):
         path = self.write("log.csv", "Date,Distance (km),Time,Avg HR,Notes\n2027-01-05,12.5,1:02:30,141,easy\n"

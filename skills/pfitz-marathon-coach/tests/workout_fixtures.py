@@ -91,7 +91,7 @@ STRAVA_HEADER = ["Activity ID", "Activity Date", "Activity Name", "Activity Type
                  "Activity Private Note", "Activity Gear", "Filename", "Athlete Weight", "Bike Weight",
                  "Elapsed Time", "Moving Time", "Distance", "Max Speed", "Average Speed", "Elevation Gain",
                  "Elevation Loss", "Max Heart Rate", "Average Heart Rate", "Max Watts", "Average Watts",
-                 "Calories", "Perceived Exertion"]
+                 "Calories", "Perceived Exertion", "Competition"]
 
 
 def strava_date(when):
@@ -107,7 +107,9 @@ def strava_export(files, rows_only=()):
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(STRAVA_HEADER)
-    for aid, start, name, segments, kind in files:
+    for entry in files:
+        aid, start, name, segments, kind = entry[:5]
+        race = len(entry) > 5 and entry[5]
         rel = "activities/%s.%s.gz" % (aid, kind)
         raw = fit_bytes(start, segments) if kind == "fit" else gpx_text(start, segments, name).encode("utf-8")
         out[rel] = gzip.compress(raw)
@@ -116,11 +118,11 @@ def strava_export(files, rows_only=()):
         hr = int(round(sum(s[0] * s[2] for s in segments) / float(secs)))
         w.writerow([aid, strava_date(start), name, "Run", "", secs, "%.2f" % (meters / 1000), hr + 8, 40, "false",
                     "", "", rel, "", "", secs, secs, "%.1f" % meters, 5.0, "%.3f" % (meters / secs), 20, 20,
-                    hr + 8, hr, "", "", 600, ""])
+                    hr + 8, hr, "", "", 600, "", "1.0" if race else ""])
     for aid, start, name, km, moving, hr in rows_only:
         w.writerow([aid, strava_date(start), name, "Run", "", moving, "%.2f" % km, "", "", "false", "", "", "", "",
                     "", moving, moving, "%.1f" % (km * 1000), "", "%.3f" % (km * 1000 / moving), "", "", "", hr,
-                    "", "", "", "4"])
+                    "", "", "", "4", ""])
     out["activities.csv"] = buf.getvalue().encode("utf-8")
     return out
 

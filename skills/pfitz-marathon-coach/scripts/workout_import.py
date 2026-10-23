@@ -51,7 +51,8 @@ def new_activity(source, path=None):
             "name": None, "sport": "run", "treadmill": False, "start_utc": None, "date": None,
             "utc_offset_min": None, "distance_m": None, "moving_s": None, "elapsed_s": None,
             "avg_hr": None, "max_hr": None, "avg_power": None, "ascent_m": None, "rpe": None,
-            "laps": [], "efforts": [], "decoupling_pct": None, "has_stream": False, "_stream": None}
+            "laps": [], "efforts": [], "decoupling_pct": None, "has_stream": False, "race_flag": False,
+            "_stream": None}
 
 
 def sport_from(text):
@@ -534,8 +535,13 @@ class Header:
         return len(self.cols.get(name.lower(), []))
 
 
-def read_strava_csv(text, opener, path, units_hint=None):
-    """opener(relative_path) -> bytes or None, for the files named in the Filename column."""
+def read_strava_csv(text, opener, path, units_hint=None, since=None, until=None):
+    """opener(relative_path) -> bytes or None, for the files named in the Filename column.
+
+    since/until (YYYY-MM-DD) skip rows outside the window before any activity file is opened,
+    so a years-long export stays fast. A day of slack on each side covers time zones."""
+    lo = (dt.date.fromisoformat(since) - dt.timedelta(days=1)).isoformat() if since else None
+    hi = (dt.date.fromisoformat(until) + dt.timedelta(days=1)).isoformat() if until else None
     rows = list(csv.reader(io.StringIO(text)))
     if not rows:
         return []
@@ -543,6 +549,9 @@ def read_strava_csv(text, opener, path, units_hint=None):
     acts = []
     for row in rows[1:]:
         if not any(c.strip() for c in row):
+            continue
+        start, _ = parse_datetime(h.get(row, ["Activity Date"]))
+        if start is not None and ((lo and start.date().isoformat() < lo) or (hi and start.date().isoformat() > hi)):
             continue
         sport = sport_from(h.get(row, ["Activity Type"]))
         fname = h.get(row, ["Filename"])
@@ -559,8 +568,10 @@ def read_strava_csv(text, opener, path, units_hint=None):
         act["id"] = "strava-%s" % (h.get(row, ["Activity ID"]) or len(acts))
         act["name"] = h.get(row, ["Activity Name"]) or act["name"]
         act["sport"] = sport
-        start, _ = parse_datetime(h.get(row, ["Activity Date"]))
         act["start_utc"] = act["start_utc"] or start
+        flag = str(h.get(row, ["Competition"]) or "").strip().lower()
+        if flag in ("1", "1.0", "true", "yes"):
+            act["race_flag"] = True  # tagged as a race on Strava
         moving = parse_duration(h.get(row, ["Moving Time"]))
         elapsed = parse_duration(h.get(row, ["Elapsed Time"]))
         act["moving_s"] = act["moving_s"] or moving
@@ -742,7 +753,7 @@ def is_supported(name):
     return lower.endswith(SUPPORTED)
 
 
-def read_path(path, units="mi", warnings=None):
+def read_path(path, units="mi", warnings=None, since=None, until=None):
     """A file, a folder (recursive; a Strava export folder is read via its activities.csv) or a zip."""
     warnings = warnings if warnings is not None else []
     if os.path.isdir(path):
@@ -755,13 +766,13 @@ def read_path(path, units="mi", warnings=None):
                         return fh.read()
                 return None
             with open(csv_path, encoding="utf-8-sig") as fh:
-                return read_strava_csv(fh.read(), opener, csv_path, units)
+                return read_strava_csv(fh.read(), opener, csv_path, units, since, until)
         acts = []
         for root, dirs, files in os.walk(path):
             dirs[:] = sorted(d for d in dirs if not d.startswith("."))
             for f in sorted(files):
                 if is_supported(f) and not f.startswith("."):
-                    acts += read_path(os.path.join(root, f), units, warnings)
+                    acts += read_path(os.path.join(root, f), units, warnings, since, until)
         return acts
     if path.lower().endswith(".zip"):
         with zipfile.ZipFile(path) as z:
@@ -775,7 +786,8 @@ def read_path(path, units="mi", warnings=None):
                         return z.read(prefix + rel)
                     except KeyError:
                         return None
-                return read_strava_csv(z.read(csv_name).decode("utf-8-sig", "replace"), opener, path, units)
+                return read_strava_csv(z.read(csv_name).decode("utf-8-sig", "replace"), opener, path, units,
+                                       since, until)
             acts = []
             for n in names:
                 if is_supported(n) and not n.split("/")[-1].startswith("."):
@@ -799,7 +811,7 @@ def load(paths, units="mi", since=None, until=None, utc_offset_min=None, runs_on
         if not os.path.exists(p):
             raise ImportError_("%s doesn't exist" % p)
         try:
-            acts += read_path(p, units, warnings)
+            acts += read_path(p, units, warnings, since, until)
         except ImportError_ as exc:
             if len(paths) == 1 and not os.path.isdir(p):
                 raise
@@ -812,14 +824,47 @@ def load(paths, units="mi", since=None, until=None, utc_offset_min=None, runs_on
         acts = [a for a in acts if a["date"] <= until]
     if runs_only:
         acts = [a for a in acts if a["sport"] == "run"]
-    seen, unique = set(), []
-    for a in sorted(acts, key=lambda a: (a["date"], a["start_utc"] or "")):
-        key = (a["date"], a["start_utc"], round(a["distance_m"] or 0))
-        if a["start_utc"] and key in seen:
-            continue
-        seen.add(key)
-        unique.append(a)
+    unique = dedupe(sorted(acts, key=lambda a: (a["date"], a["start_utc"] or "")), warnings)
     return unique
+
+
+def _span(a):
+    if not a["start_utc"]:
+        return None
+    start = dt.datetime.fromisoformat(a["start_utc"].replace("Z", "+00:00"))
+    return start, start + dt.timedelta(seconds=a["elapsed_s"] or a["moving_s"] or 0)
+
+
+def _richness(a):
+    return (4 if a["avg_power"] else 0) + (2 if a["has_stream"] else 0) + (1 if a["laps"] else 0) + \
+        (1 if a["avg_hr"] else 0)
+
+
+def dedupe(acts, warnings):
+    """The same run uploaded twice (say, from a watch and from a phone app) overlaps in time.
+    Keep the copy with the most data: power, then a stream, then laps."""
+    out, dropped = [], 0
+    for a in acts:
+        sa = _span(a)
+        dup = None
+        for b in out[-3:]:
+            sb = _span(b)
+            if not sa or not sb or b["date"] != a["date"] or b["sport"] != a["sport"]:
+                continue
+            overlap = (min(sa[1], sb[1]) - max(sa[0], sb[0])).total_seconds()
+            shorter = min((sa[1] - sa[0]).total_seconds(), (sb[1] - sb[0]).total_seconds()) or 1
+            if overlap / shorter >= 0.5:
+                dup = b
+                break
+        if dup is None:
+            out.append(a)
+            continue
+        dropped += 1
+        if _richness(a) > _richness(dup):
+            out[out.index(dup)] = a
+    if dropped:
+        warnings.append("merged %d duplicate upload(s) of the same run (kept the copy with the most data)" % dropped)
+    return out
 
 
 def summary_line(a, units="mi"):
